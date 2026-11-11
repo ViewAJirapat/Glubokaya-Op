@@ -1,6 +1,7 @@
 """swarm: closed-loop coding-agent harness.
 
 swarm demo-init               create the demo target repo (work/demo_repo)
+swarm lint [TASK...]          check task prompts for the mistakes that cost a failed run
 swarm validate                every task: base green, hidden tests red, reference solution passes
 swarm run TASK [TASK...]      run tasks through an engine, one worktree each
 swarm bench                   run all tasks, print a pass-rate table, save JSON
@@ -22,13 +23,13 @@ import sys
 import threading
 from pathlib import Path
 
-from swarm import archlint, dispatch, sandbox
+from swarm import archlint, dispatch, sandbox, tasklint
 from swarm import config as config_mod
-from swarm.config import SANDBOX_KINDS, Config, EngineSpec
+from swarm.config import SANDBOX_KINDS, Config, EngineSpec, Target
 from swarm.engines import EngineError
 from swarm.runner import PASSED
 from swarm.sandbox import SandboxError
-from swarm.task import TaskError, find_tasks
+from swarm.task import Task, TaskError, find_tasks
 
 _print_lock = threading.Lock()
 
@@ -65,6 +66,7 @@ def _add_run_opts(p: argparse.ArgumentParser, *, engine: bool = True) -> None:
         action="store_true",
         help="send the prompt even when it cannot fit the engine's context_window",
     )
+    p.add_argument("--no-lint", action="store_true", help="start even when `swarm lint` errors")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -125,14 +127,30 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("docker-build", help="build the sandbox image (docker/Dockerfile)")
     sub.add_parser("tasks", help="list tasks")
+    p = sub.add_parser("lint", help="check task prompts (see swarm/tasklint.py)")
+    p.add_argument("tasks", nargs="*", help="task ids or unique prefixes (default: all)")
     p = sub.add_parser("runs", help="list recent runs")
     p.add_argument("--last", type=int, default=20)
     return ap
 
 
+def _lint(cfg: Config, target: Target, tasks: list[Task], abort: bool) -> bool:
+    """Print the lint findings; False when there are errors and `abort` is set."""
+    findings = tasklint.lint(tasks, target, cfg.lint)
+    if findings:
+        log(tasklint.report(findings, len(tasks)))
+    bad = tasklint.errors(findings)
+    if bad and abort:
+        log(f"not starting: {len(bad)} lint error(s) (fix the task, or --no-lint)")
+        return False
+    return True
+
+
 def _run_like(cfg: Config, args: argparse.Namespace, spec: EngineSpec) -> int:
     target = cfg.target(args.target)
     tasks = find_tasks(target.tasks_dir, args.tasks)
+    if not _lint(cfg, target, tasks, abort=not args.no_lint):
+        return 2
     log(f"target {target.name} | engine {spec.label} | {len(tasks)} task(s)")
     summaries = dispatch.run_many(
         cfg,
@@ -204,6 +222,11 @@ def main(argv: list[str] | None = None) -> int:
                 from swarm import mcp
 
                 return mcp.main(cfg)
+            case "lint":
+                tasks = find_tasks(target.tasks_dir, args.tasks)
+                findings = tasklint.lint(tasks, target, cfg.lint)
+                log(tasklint.report(findings, len(tasks)))
+                return 1 if tasklint.errors(findings) else 0
             case "tasks":
                 for t in find_tasks(target.tasks_dir, []):
                     hidden = "hidden tests" if t.acceptance_dir else "NO hidden tests"

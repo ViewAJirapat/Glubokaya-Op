@@ -169,6 +169,24 @@ With `ollama_log` set under `[defaults]` (Ollama's server log, when you capture 
 lines it appended during the call are searched for an overflow (`truncated = 1`, `context
 shift`); a hit is `iter-N/overflow.txt`, `overflows` in the summary and a `!` in the table.
 
+### Task lint
+
+`swarm lint` reads every task the way the model will and reports, per task, with the limits
+from `[lint]` in `swarm.toml`:
+
+| Check | Level | Why |
+|---|---|---|
+| a block after "Current lines" is not in the task's files on the base commit | error | the model looks for code that is not there |
+| a `fix` task names a file that is not on base | error | the run fails before it starts |
+| a `fix` task with no code block | warning | the 14B follows an exact line far better than prose |
+| a numbered step that talks about code (a call, a prop, `u.display_name`) but shows no code line | warning | ChatBook cb-38 and Programtour pt-06 failed 4/4 on exactly this |
+| more than `max_words` words, or a block over `max_block_lines` lines | warning | an 8k context |
+| a line that matches one of the target's `forbidden_added` patterns | warning | the model copies what it is shown; the guard would block it |
+| no `solution.patch` | warning | `validate` cannot prove the task |
+
+`run`, `bench` and `validate` lint first and refuse to start on an error (`--no-lint`
+overrides). The MCP `write_task` tool lints what it wrote and removes it again on an error.
+
 ## Docker sandbox (opt-in)
 
 Set `sandbox = "docker"` on a target in `swarm.toml`, or pass `--sandbox docker` for one
@@ -256,6 +274,7 @@ tasks, so a local-model failure can be read as the model's limit rather than a h
 | `swarm validate` | oracle run: proves every task is solvable and meaningful |
 | `swarm integrate [BRANCH...]` | merge passing branches (default: newest per task), re-verify |
 | `swarm tasks` / `swarm runs` | list tasks / recent runs |
+| `swarm lint [TASK...]` | check the task prompts for the mistakes that cost a failed run (below); run, bench and validate do it first (`--no-lint` to start anyway) |
 | `--no-budget-check` (run, bench, validate) | send the prompt even when it cannot fit the engine's `context_window` |
 | `swarm clean [--branches]` | remove worktrees (and `agent/*`, `integration/*` branches, leftover sandbox containers) |
 | `swarm archlint [PATH] [--json]` | check a checkout (default: the target repo) against the target's architecture rules |

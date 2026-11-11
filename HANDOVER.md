@@ -1,6 +1,6 @@
 # Developer Handover: Glubokaya-Op (agent swarm harness + local-AI fallback)
 
-**Updated:** 2026-11-11 on `main` (PLAN.md phases S, C, A and B: Studio merged, optional Claude/Antigravity chief, protected CONTRACT blocks, context budget and token counts) · **Repo:** private GitHub `ViewAJirapat/Glubokaya-Op` · **Built on:** Windows 11, GTX 1080 Ti (11 GB); now also set up on an RTX 4080 Laptop (12 GB)
+**Updated:** 2026-11-11 on `main` (PLAN.md phases S, C, A, B and L: Studio merged, optional Claude/Antigravity chief, protected CONTRACT blocks, context budget, task lint) · **Repo:** private GitHub `ViewAJirapat/Glubokaya-Op` · **Built on:** Windows 11, GTX 1080 Ti (11 GB); now also set up on an RTX 4080 Laptop (12 GB)
 
 This is for whoever continues development **on another PC**, human or AI, with no prior context.
 - **Set up first:** section 6, step 1.
@@ -75,7 +75,22 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
     safe side (aider sent 5.3k-5.8k). The tokenizer path is covered by a stub server test;
     run `swarm -t demo run demo-001 -e local-14b-arch` once Ollama is up to see a real
     `budget.txt` with the tokenizer count.
-- Health check now: 202 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **Phase L (2026-11-11, branch `feat/l`): task lint.** `swarm lint [TASK...]`,
+  `swarm/tasklint.py` (one function per check, `[lint]` limits in `swarm.toml`); `run`,
+  `bench` and `validate` lint first and refuse to start on an error (`--no-lint`); the MCP
+  `write_task` lints and removes a task that errors.
+  - Proof on cb-38 against the P2 base `6a73672`: the first prompt (harness `ed752d7`)
+    warns `step 2 describes code in prose only` (line 32: "gets the prop confirm ... before
+    onclick"), which is the exact sentence the 14B misread four times; the fixed prompt
+    (`464ce20`) is clean. The same check fires on nothing else in either version.
+  - `swarm -c 05_ChatBook/harness/swarm.toml -t chatbook lint` on all 44 ChatBook tasks
+    against today's `main`: 10 errors (`quote-not-on-base`: the P2 tasks quote lines that
+    their own merge changed, which is what the check is for), 20 `prompt-long` (the older
+    tasks, 450-730 words), 3 `step-in-prose`, 1 `fix-without-code`. Read-only; ChatBook's
+    repos were not changed.
+  - Ollama 0.40.13 has no `/api/tokenize` (404), so phase B's budget check uses the
+    estimate on this PC; the tokenizer path waits for a newer server.
+- Health check now: 213 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)

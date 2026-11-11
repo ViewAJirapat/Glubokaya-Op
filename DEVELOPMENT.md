@@ -20,7 +20,8 @@ current state (setup, decisions, dead ends, open issues), read [`HANDOVER.md`](H
 | 10 | Phase S: Studio on `main`, pluggable chief | 2026-11-11 | `d60ae99`, merge | `Chief(backend: ChiefBackend)`; `studio` merged with its history; cost lines in HANDOVER |
 | 11 | Phase C: Claude chief, `swarm mcp` | 2026-11-11 | `501a223` .. | Claude as an optional metered chief; the harness as an MCP server for Claude Code / Antigravity |
 | 12 | Phase A: protected blocks | 2026-11-11 | `e8a43c1` .. | `protected_blocks`: the harness keeps a file's CONTRACT block on top; replaces the per-project restorers |
-| 13 | Phase B: context budget, token counts | 2026-11-11 | `feat/b` | a prompt that cannot fit is refused before the call; aider's token lines and Ollama overflows recorded |
+| 13 | Phase B: context budget, token counts | 2026-11-11 | `35502a7` | a prompt that cannot fit is refused before the call; aider's token lines and Ollama overflows recorded |
+| 14 | Phase L: task lint | 2026-11-11 | `feat/l` | `swarm lint`: seven checks on a task's prompt, run before every run; the cb-38 mistake is one of them |
 
 ### 0. The blueprint
 
@@ -206,6 +207,24 @@ doing nothing. The fixes are listed in the README under "What changed from the b
   config, a refused run with `budget.txt`, `budget_check=False`, and `tests/agents/talker.py`
   (prints token lines and appends an overflow line to a fake Ollama log) through `run_task`,
   `summary.json` and the table.
+
+### 14. Phase L: task lint (2026-11-11)
+
+- **What:** `swarm/tasklint.py`, seven checks (quotes on base, files on base, a fix with no
+  code, a step in prose, length, banned tokens, a missing solution), `swarm lint`, the hook
+  in `run`/`bench`/`validate`, `[lint]` limits, the MCP `write_task` hook.
+- **The check that earns its place:** "a numbered step that mentions code but shows no code
+  line". The plan asked for a lint that warns on the first cb-38 prompt and not on the fixed
+  one; none of the six checks from suggest.md did (both prompts have blocks, the same quotes
+  and about 380 words). The difference between the two is one step written as prose, so that
+  became the seventh check. Its code-line rule is deliberately loose: a line with a call and
+  its arguments that does not end like a sentence counts, indented or not, so `3. The bio:
+  CB.el('p', {}, u.bio) becomes` is code and `Clicking 'Unfriend' asks (once).` is prose.
+- **Base for the quote check:** the target's `base` today. Quotes from an older base are
+  reported as errors, which is right for a task about to run and wrong for an archive; the
+  proof passed `6a73672` explicitly through `lint_task`.
+- **Tests:** `tests/test_tasklint.py`, one per check, the report, the demo tasks (no errors),
+  and the MCP hook (a bad task is removed, a good one returns its warnings).
 
 ## Part 2: how to develop it
 

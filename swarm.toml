@@ -40,6 +40,11 @@ kind = "claude"
 # extra_args = ["--max-budget-usd", "1"]
 timeout = 600
 
+# `swarm lint` limits (swarm/tasklint.py); run, bench and validate lint first.
+[lint]
+max_words = 450          # a prompt longer than this gets a warning
+max_block_lines = 35     # one code block longer than this gets a warning
+
 # ---------------------------------------------------------------------------
 # Targets
 # ---------------------------------------------------------------------------
