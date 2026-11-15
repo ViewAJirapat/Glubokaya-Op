@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sys
 import threading
 import traceback
@@ -23,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, BinaryIO
 
-from swarm import dispatch, git
+from swarm import dispatch, git, tasklint
 from swarm.config import Config, ConfigError, EngineSpec, Target
 from swarm.runner import PASSED, RunSummary
 from swarm.studio import plan as planmod
@@ -146,8 +147,9 @@ class Server:
             ),
             Tool(
                 "write_task",
-                "Create a new task folder with task.toml and hidden acceptance tests. Refuses "
-                "an id that exists: tasks are never edited through this server.",
+                "Create a new task folder with task.toml and hidden acceptance tests, then "
+                "lint it (a lint error removes it again). Refuses an id that exists: tasks are "
+                "never edited through this server.",
                 _schema(
                     ["id", "title", "prompt", "acceptance"],
                     target=_TARGET,
@@ -327,7 +329,18 @@ class Server:
             task = load_task(tdir)
         except TaskError as exc:
             raise ToolError(f"written, but it does not load: {exc}") from None
-        return {"id": task.id, "dir": str(tdir), "hidden_tests": sorted(acceptance)}
+        findings = tasklint.lint([task], target, self.cfg.lint)
+        if tasklint.errors(findings):
+            shutil.rmtree(tdir)
+            raise ToolError(
+                "not written: the task fails `swarm lint`:\n" + "\n".join(str(f) for f in findings)
+            )
+        return {
+            "id": task.id,
+            "dir": str(tdir),
+            "hidden_tests": sorted(acceptance),
+            "lint": [str(f) for f in findings],
+        }
 
     # -- jobs ------------------------------------------------------------------------------------
 

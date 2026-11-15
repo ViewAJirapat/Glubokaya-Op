@@ -50,7 +50,7 @@ gates green (`pytest`, `ruff`, `mypy --strict`), HANDOVER updated.
 | C | Connect Claude or Antigravity as an optional chief | a stronger planner on demand, metered | done 2026-11-11 (comparison run pending) |
 | A | Protected CONTRACT blocks in the harness | fewer failed runs to diagnose | done 2026-11-11 |
 | B | Context-budget check and token counts | no silent overflows; the cost line gets numbers | done 2026-11-11 |
-| L | Task lint | prompt mistakes caught before a 20-minute run | 1 day |
+| L | Task lint | prompt mistakes caught before a 20-minute run | done 2026-11-11 |
 | R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | 1 day |
 | E | Bench per task and `compare` | pick the local model that needs the least Claude help | 1 day |
 | G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | half a day |
@@ -161,7 +161,11 @@ server test, not on the GPU.
 6. Prove: the P2 cb-38 prompt counts about 7.0k; passes with `reply_reserve = 1024`,
    fails with 2048.
 
-### Phase L: task lint
+### Phase L: task lint (done 2026-11-11)
+
+Done as written plus one check the proof needed: none of the listed checks separates the
+two cb-38 prompts, so "a numbered step that mentions code but shows no code line" was added
+(`step-in-prose`). With it, `ed752d7` warns on step 2 and `464ce20` is clean.
 
 1. `swarm/tasklint.py`, one function per check: current-lines quote not on base (error),
    missing file (error), `fix` task with no code block (warning), prompt over 450 words or

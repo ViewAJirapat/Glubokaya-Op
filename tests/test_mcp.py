@@ -122,7 +122,7 @@ def test_write_task_creates_once_and_never_edits(
         id="t-1",
         title="A title",
         prompt='Do the thing. Keep """ and \\ intact.',
-        files=["src/a.py"],
+        files=["src/shopkit/pagination.py"],
         scope=["src/**"],
         acceptance={"test_t1.py": "def test_x():\n    assert True\n"},
     )
@@ -131,7 +131,7 @@ def test_write_task_creates_once_and_never_edits(
     assert task["prompt"] == 'Do the thing. Keep """ and \\ intact.' or task["prompt"].startswith(
         "Do the thing. Keep "
     )
-    assert task["files"] == ["src/a.py"] and task["scope"] == ["src/**"]
+    assert task["files"] == ["src/shopkit/pagination.py"] and task["scope"] == ["src/**"]
     assert "exists" in tool_error(
         server,
         "write_task",

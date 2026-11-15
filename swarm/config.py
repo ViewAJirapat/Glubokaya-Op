@@ -70,6 +70,14 @@ class SandboxSettings:
 
 
 @dataclass
+class LintSettings:
+    """[lint] in swarm.toml: limits for `swarm lint` (swarm/tasklint.py)."""
+
+    max_words: int = 450  # prompt length; an 8k context needs small prompts
+    max_block_lines: int = 35  # one code block in a prompt
+
+
+@dataclass
 class EngineSpec:
     name: str
     kind: str
@@ -102,6 +110,7 @@ class Config:
     worktrees_dir: Path
     runs_dir: Path
     sandbox: SandboxSettings = field(default_factory=SandboxSettings)
+    lint: LintSettings = field(default_factory=LintSettings)
 
     def target(self, name: str | None) -> Target:
         key = name or self.default_target
@@ -210,6 +219,10 @@ def from_dict(data: dict[str, Any], root: Path) -> Config:
         sandbox = SandboxSettings(**data.get("sandbox", {}))
     except TypeError as exc:
         raise ConfigError(f"[sandbox]: {exc}") from None
+    try:
+        lint = LintSettings(**data.get("lint", {}))
+    except TypeError as exc:
+        raise ConfigError(f"[lint]: {exc}") from None
 
     targets = {n: _target(n, t, root) for n, t in data.get("targets", {}).items()}
     engines = {n: _engine(n, e, root) for n, e in data.get("engines", {}).items()}
@@ -227,6 +240,7 @@ def from_dict(data: dict[str, Any], root: Path) -> Config:
         worktrees_dir=_path(root, worktrees),
         runs_dir=_path(root, runs),
         sandbox=sandbox,
+        lint=lint,
     )
 
 
