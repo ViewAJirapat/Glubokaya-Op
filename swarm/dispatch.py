@@ -13,7 +13,7 @@ from typing import Any
 from swarm import bench, git, sandbox, verify
 from swarm.config import Config, EngineSpec, Target
 from swarm.engines import make_engine
-from swarm.runner import ERROR, PASSED, RunSummary, run_task
+from swarm.runner import ERROR, FAILED, PASSED, RunSummary, run_task
 from swarm.task import Task, find_tasks
 from swarm.util import force_rmtree, run_cmd
 
@@ -205,6 +205,38 @@ def clean(cfg: Config, target: Target, delete_branches: bool, log: Log = print) 
         sandbox.remove_containers(stale)
         if stale:
             log(f"removed {len(stale)} leftover sandbox container(s)")
+
+
+def clean_failed(cfg: Config, target: Target, log: Log = print) -> int:
+    """Remove what failed and errored runs kept: the worktree and the agent branch. The run
+    folder stays (prompts, logs, feedback, final.patch), and its summary.json no longer
+    names a worktree. Passed runs kept with --keep are left alone. Returns the count."""
+    if not target.repo.is_dir():
+        return 0
+    branches = set(git.branches(target.repo, "agent"))
+    count = 0
+    for s in load_summaries(cfg):
+        if s.target != target.name or s.status not in (FAILED, ERROR):
+            continue
+        wt = Path(s.worktree) if s.worktree else None
+        if wt is None and s.branch not in branches:
+            continue
+        if wt is not None:
+            git.remove_worktree(target.repo, wt)
+            if wt.exists():
+                force_rmtree(wt)
+        if s.branch in branches:
+            git.git(target.repo, "branch", "-D", s.branch, check=False)
+        summary = cfg.runs_dir / s.run_id / "summary.json"
+        if summary.is_file():
+            data = json.loads(summary.read_text(encoding="utf-8"))
+            data["worktree"] = None
+            summary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        log(f"removed {s.status} run {s.run_id} (worktree and branch; runs/{s.run_id} kept)")
+        count += 1
+    git.git(target.repo, "worktree", "prune")
+    log(f"{count} failed run(s) cleaned")
+    return count
 
 
 def demo_init(cfg: Config, target: Target, template: Path, force: bool, log: Log = print) -> None:

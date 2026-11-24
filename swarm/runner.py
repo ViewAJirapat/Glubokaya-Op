@@ -82,6 +82,18 @@ class RunError(Exception):
     pass
 
 
+OLLAMA_LOG_LIMIT = 2_000_000  # bytes of the server log kept per run (the end of it)
+
+
+def save_ollama_log(log: Path | None, offset: int, run_dir: Path) -> None:
+    """runs/<id>/ollama.log: the server log lines written while this run ran, so a failed
+    run can be read without searching the whole log. With runs in parallel the slice holds
+    the other runs' lines too; the server log has no run id to split it by."""
+    text = engines_mod.log_since(log, offset, OLLAMA_LOG_LIMIT)
+    if text:
+        (run_dir / "ollama.log").write_text(text, encoding="utf-8")
+
+
 def budget(
     wt: Path, task: Task, target: Target, spec: EngineSpec, prompt: str, rules: Path | None
 ) -> tuple[dict[str, int], int, str]:
@@ -374,6 +386,7 @@ def run_task(
 
     started = time.monotonic()
     created = False
+    run_log_offset = engines_mod.log_size(settings.ollama_log)
     try:
         s.base_sha = git.rev_parse(target.repo, target.base)
         git.ensure_excludes(target.repo, [".aider*"])
@@ -562,6 +575,7 @@ def run_task(
                     except git.GitError:
                         pass
                 s.worktree = str(wt)
+        save_ollama_log(settings.ollama_log, run_log_offset, run_dir)
         (run_dir / "summary.json").write_text(json.dumps(asdict(s), indent=2), encoding="utf-8")
 
     if s.status == PASSED and push:

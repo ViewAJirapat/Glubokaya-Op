@@ -6,6 +6,7 @@ swarm validate                every task: base green, hidden tests red, referenc
 swarm run TASK [TASK...]      run tasks through an engine, one worktree each
 swarm bench                   run all tasks, print a pass-rate table, save JSON
 swarm compare A.json B.json   two bench files task by task (pass rate, first try, time)
+swarm bench-table FILE...     bench files as the Markdown engine table (README, HANDOVER)
 swarm integrate               merge passing agent branches and re-run every gate
 swarm archlint [PATH]         check a checkout against the target's architecture rules
 swarm docker-build            build the image for targets with sandbox = "docker"
@@ -97,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("a", help="the earlier bench file (A)")
     p.add_argument("b", help="the later bench file (B)")
 
+    p = sub.add_parser("bench-table", help="bench files as a Markdown engine table")
+    p.add_argument("files", nargs="+", help="runs/bench-*.json, one row each")
+
     p = sub.add_parser("validate", help="check tasks with their reference solutions")
     _add_run_opts(p, engine=False)
 
@@ -105,6 +109,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("clean", help="remove worktrees (and optionally agent branches)")
     p.add_argument("--branches", action="store_true", help="also delete agent/* integration/*")
+    p.add_argument(
+        "--failed",
+        action="store_true",
+        help="only failed/errored runs: their worktrees and agent branches (run folders stay)",
+    )
 
     p = sub.add_parser("archlint", help="check import rules ([targets.*.architecture])")
     p.add_argument("path", nargs="?", help="checkout to check (default: the target repo)")
@@ -198,7 +207,14 @@ def main(argv: list[str] | None = None) -> int:
             case "integrate":
                 return 0 if dispatch.integrate(cfg, target, args.branches, log) else 1
             case "clean":
-                dispatch.clean(cfg, target, args.branches, log)
+                if args.failed:
+                    if args.branches:
+                        raise config_mod.ConfigError("--failed and --branches do not mix")
+                    dispatch.clean_failed(cfg, target, log)
+                else:
+                    dispatch.clean(cfg, target, args.branches, log)
+            case "bench-table":
+                log(bench.markdown([bench.load(Path(f)) for f in args.files]))
             case "archlint":
                 if target.architecture is None:
                     raise config_mod.ConfigError(f"target {target.name} has no architecture rules")

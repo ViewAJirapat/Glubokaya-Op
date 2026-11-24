@@ -216,6 +216,47 @@ def _cells(s: TaskStats | None) -> tuple[str, str, str, str]:
     )
 
 
+def markdown(benches: list[Bench]) -> str:
+    """The engine table as Markdown, one row per bench file: per task `passed/runs` (with
+    the first-try count when runs repeat), the pass total, the total time, and the
+    environment that matters for the GPU. Paste it into README/HANDOVER instead of typing
+    the numbers."""
+    ids: list[str] = []
+    for b in benches:
+        ids += [s.task_id for s in b.stats if s.task_id not in ids]
+    head = ["Engine", *ids, "Pass", "Always", "Time", "Setup"]
+    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for b in benches:
+        by = {s.task_id: s for s in b.stats}
+        cells = [f"`{b.engine}`"]
+        for t in ids:
+            s = by.get(t)
+            if s is None:
+                cells.append("-")
+                continue
+            cell = f"{s.passed}/{s.runs}"
+            if s.runs > 1:
+                cell += f" ({s.first_try} first try)"
+            elif s.passed and s.first_try == 0:
+                cell += " (retry)"
+            cells.append(cell)
+        tot = b.totals
+        env = b.environment
+        setup = ", ".join(
+            f"{k} {env[k]}"
+            for k in ("gpu", "ollama_version", "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE")
+            if env.get(k)
+        )
+        cells += [
+            f"**{tot['passed']}/{tot['runs']}**",
+            f"{tot['always_passed']}/{tot['tasks']}",
+            _secs(tot["seconds"]),
+            setup or "not recorded",
+        ]
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows)
+
+
 def compare(a: Bench, b: Bench) -> str:
     """Task by task, A then B: passed/runs, first-try/runs, mean time, mean iterations when
     passed; `+` where B's pass rate is higher, `-` where it is lower; then the totals and

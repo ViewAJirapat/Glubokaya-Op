@@ -98,7 +98,16 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
   - Not yet done: the proof run `swarm -t demo bench -r 3 -e local-14b-arch` (about 35 min
     on the 1080 Ti, needs Ollama and the owner's OK for the GPU) and the engine table row it
     produces.
-- Health check now: 219 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **Phase G (2026-11-24, branch `feat/g`): less hand work after a wave.**
+  - `swarm clean --failed` (`dispatch.clean_failed`): removes the kept worktree and agent
+    branch of every failed or errored run; the run folder stays and its `summary.json` no
+    longer names a worktree. Passed runs kept with `--keep` are left alone.
+  - `runs/<id>/ollama.log` (`runner.save_ollama_log`, `engines.log_since`): the server log
+    lines written during the run, the last 2 MB, when `[defaults] ollama_log` is set.
+  - `swarm bench-table FILE...` (`bench.markdown`): the engine table from bench files. On
+    the October files it reproduces the README rows (14B architect 3/4 in 11m14s, the
+    pagination pass on a retry). The refresh itself waits for phase E's bench run.
+- Health check now: 224 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)

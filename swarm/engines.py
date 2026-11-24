@@ -121,16 +121,26 @@ def log_size(path: Path | None) -> int:
         return 0
 
 
-def overflow_lines(path: Path | None, offset: int) -> list[str]:
-    """Lines appended to the Ollama log since `offset` that report a context overflow."""
+def log_since(path: Path | None, offset: int, limit: int | None = None) -> str:
+    """What was appended to a log since `offset` (a byte position from `log_size`); with
+    `limit`, only the last `limit` bytes of it. "" when there is no log or nothing new."""
     if path is None:
-        return []
+        return ""
     try:
         with path.open("rb") as fh:
-            fh.seek(offset)
-            new = fh.read().decode("utf-8", errors="replace")
+            end = fh.seek(0, 2)
+            start = offset if offset <= end else 0  # the log was rotated: read it all
+            if limit is not None:
+                start = max(start, end - limit)
+            fh.seek(start)
+            return fh.read().decode("utf-8", errors="replace")
     except OSError:
-        return []
+        return ""
+
+
+def overflow_lines(path: Path | None, offset: int) -> list[str]:
+    """Lines appended to the Ollama log since `offset` that report a context overflow."""
+    new = log_since(path, offset)
     return [line.strip() for line in new.splitlines() if any(p in line for p in OVERFLOW_PATTERNS)]
 
 
