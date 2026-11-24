@@ -5,6 +5,7 @@ swarm lint [TASK...]          check task prompts for the mistakes that cost a fa
 swarm validate                every task: base green, hidden tests red, reference solution passes
 swarm run TASK [TASK...]      run tasks through an engine, one worktree each
 swarm bench                   run all tasks, print a pass-rate table, save JSON
+swarm compare A.json B.json   two bench files task by task (pass rate, first try, time)
 swarm integrate               merge passing agent branches and re-run every gate
 swarm archlint [PATH]         check a checkout against the target's architecture rules
 swarm docker-build            build the image for targets with sandbox = "docker"
@@ -23,7 +24,7 @@ import sys
 import threading
 from pathlib import Path
 
-from swarm import archlint, dispatch, sandbox, tasklint
+from swarm import archlint, bench, dispatch, sandbox, tasklint
 from swarm import config as config_mod
 from swarm.config import SANDBOX_KINDS, Config, EngineSpec, Target
 from swarm.engines import EngineError
@@ -91,6 +92,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("bench", help="run tasks and report pass rate")
     _add_run_opts(p)
     p.add_argument("-r", "--repeat", type=int, default=1, help="runs per task")
+
+    p = sub.add_parser("compare", help="compare two bench files (runs/bench-*.json)")
+    p.add_argument("a", help="the earlier bench file (A)")
+    p.add_argument("b", help="the later bench file (B)")
 
     p = sub.add_parser("validate", help="check tasks with their reference solutions")
     _add_run_opts(p, engine=False)
@@ -186,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
                 dispatch.demo_init(cfg, target, target.template, args.force, log)
             case "run" | "bench":
                 return _run_like(cfg, args, cfg.engine(args.engine))
+            case "compare":
+                log(bench.compare(bench.load(Path(args.a)), bench.load(Path(args.b))))
             case "validate":
                 return _run_like(cfg, args, EngineSpec(name="oracle", kind="oracle"))
             case "integrate":
@@ -240,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
         TaskError,
         EngineError,
         SandboxError,
+        bench.BenchError,
         FileExistsError,
         PermissionError,
     ) as exc:

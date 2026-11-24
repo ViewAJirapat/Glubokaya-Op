@@ -23,7 +23,6 @@ from swarm.task import Task
 ERROR, WARNING = "error", "warning"
 QUOTE_MARK = re.compile(r"current lines", re.I)
 STEP = re.compile(r"^\s*(\d+)\.\s+(.*)$")
-# A step's text mentions code: a call, an arrow function, a dotted name or a backtick.
 # A step's text mentions code: a backtick, a call, an arrow function, a props object or a
 # dotted name (u.display_name, CB.el); file names and "e.g." are not code.
 CODE_IN_PROSE = re.compile(
@@ -255,7 +254,7 @@ def check_steps_show_code(
     }
     code_lines |= {n for n, line in enumerate(lines) if _shows_code(line)}
     found: list[Finding] = []
-    for k, (start, number) in enumerate(steps):
+    for start, number in steps:
         end = start + 1  # the step's paragraph: up to a blank line or the next step
         while end < len(lines) and lines[end].strip() and not STEP.match(lines[end]):
             end += 1

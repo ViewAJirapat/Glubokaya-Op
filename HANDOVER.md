@@ -90,7 +90,15 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
     repos were not changed.
   - Ollama 0.40.13 has no `/api/tokenize` (404), so phase B's budget check uses the
     estimate on this PC; the tokenizer path waits for a newer server.
-- Health check now: 213 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **Phase E (2026-11-24, branch `feat/e`): bench per task and compare.** `swarm/bench.py`
+  (`by_task`, `totals`, `environment`, `write`, `load`, `compare`); `dispatch.table` adds a
+  per-task table when a task ran more than once; `swarm compare A.json B.json`.
+  - Checked on the October bench files: `compare` of `local-14b` against `local-14b-arch`
+    gives 2/4 against 3/4 and 10m07s against 11m14s, the rows in section 1.
+  - Not yet done: the proof run `swarm -t demo bench -r 3 -e local-14b-arch` (about 35 min
+    on the 1080 Ti, needs Ollama and the owner's OK for the GPU) and the engine table row it
+    produces.
+- Health check now: 219 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)
