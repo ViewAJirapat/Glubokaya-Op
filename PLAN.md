@@ -52,7 +52,7 @@ gates green (`pytest`, `ruff`, `mypy --strict`), HANDOVER updated.
 | B | Context-budget check and token counts | no silent overflows; the cost line gets numbers | done 2026-11-11 |
 | L | Task lint | prompt mistakes caught before a 20-minute run | done 2026-11-11 |
 | R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | 1 day |
-| E | Bench per task and `compare` | pick the local model that needs the least Claude help | 1 day |
+| E | Bench per task and `compare` | pick the local model that needs the least Claude help | built 2026-11-24; proof run waits for the GPU |
 | G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | half a day |
 
 ### Phase S: Studio on `main`, pluggable chief (done 2026-11-11)
@@ -185,7 +185,11 @@ two cb-38 prompts, so "a numbered step that mentions code but shows no code line
 4. Prove: replay cb-38's four `gates.log` files; compare old and new feedback size with
    phase B's counter.
 
-### Phase E: bench per task and compare
+### Phase E: bench per task and compare (built 2026-11-24)
+
+Steps 1 to 3 done on `feat/e`. The environment also records the GPU, the Ollama version and
+the harness commit, and the totals count the tasks that passed every run. Step 4, the
+35-minute bench, needs Ollama running and the owner's OK for the GPU.
 
 1. `dispatch.table` grouped by task when ids repeat: passed/runs, first-try/runs, mean
    time, mean iterations when passed.

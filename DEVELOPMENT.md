@@ -21,7 +21,8 @@ current state (setup, decisions, dead ends, open issues), read [`HANDOVER.md`](H
 | 11 | Phase C: Claude chief, `swarm mcp` | 2026-11-11 | `501a223` .. | Claude as an optional metered chief; the harness as an MCP server for Claude Code / Antigravity |
 | 12 | Phase A: protected blocks | 2026-11-11 | `e8a43c1` .. | `protected_blocks`: the harness keeps a file's CONTRACT block on top; replaces the per-project restorers |
 | 13 | Phase B: context budget, token counts | 2026-11-11 | `35502a7` | a prompt that cannot fit is refused before the call; aider's token lines and Ollama overflows recorded |
-| 14 | Phase L: task lint | 2026-11-11 | `feat/l` | `swarm lint`: seven checks on a task's prompt, run before every run; the cb-38 mistake is one of them |
+| 14 | Phase L: task lint | 2026-11-11 | `15eb67d` | `swarm lint`: seven checks on a task's prompt, run before every run; the cb-38 mistake is one of them |
+| 15 | Phase E: bench per task, compare | 2026-11-24 | `feat/e` | `bench -r N` says which tasks are reliable; `swarm compare` shows what a change did, task by task |
 
 ### 0. The blueprint
 
@@ -225,6 +226,23 @@ doing nothing. The fixes are listed in the README under "What changed from the b
   proof passed `6a73672` explicitly through `lint_task`.
 - **Tests:** `tests/test_tasklint.py`, one per check, the report, the demo tasks (no errors),
   and the MCP hook (a bad task is removed, a good one returns its warnings).
+
+### 15. Phase E: bench per task and compare (2026-11-24)
+
+- **What:** `swarm/bench.py`: runs grouped per task (`TaskStats`: runs, passed, first try,
+  mean time, mean iterations when passed, largest call), `totals` (with `always_passed`,
+  the tasks that passed every run), `environment`, the bench file, `load` and `compare`.
+  `dispatch.table` prints the per-task table when ids repeat; `write_bench` now calls
+  `bench.write`. `swarm compare A.json B.json`.
+- **Old files:** `load` recomputes the groups from `runs`, so the October files compare
+  with new ones; a missing environment is reported, not guessed.
+- **Environment caveat:** the `OLLAMA_*` values are what the harness process (and the
+  engine's `env`) has. A server started in its own window may differ, so they record
+  intent; the Ollama version (`/api/version`), the GPU (`nvidia-smi`) and the harness
+  commit are read, not assumed.
+- **Tests:** `tests/test_bench.py`: groups and totals, the table, a real oracle bench with
+  two runs, the environment against a stub Ollama, compare marks and environment diff, the
+  command line.
 
 ## Part 2: how to develop it
 

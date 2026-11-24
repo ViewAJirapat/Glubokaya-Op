@@ -6,12 +6,11 @@ import json
 import shutil
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from swarm import git, sandbox, verify
+from swarm import bench, git, sandbox, verify
 from swarm.config import Config, EngineSpec, Target
 from swarm.engines import make_engine
 from swarm.runner import ERROR, PASSED, RunSummary, run_task
@@ -77,19 +76,34 @@ def table(summaries: list[RunSummary]) -> str:
         sent = [s.max_sent for s in summaries if s.max_sent is not None]
         if sent:
             rows.append(f"largest LLM call {max(sent)} tokens sent (TOKENS: per run; ! = overflow)")
+        stats = bench.by_task(summaries)
+        if len(stats) < len(summaries):  # a task ran more than once (bench -r N)
+            rows.append("\n" + task_table(stats))
+    return "\n".join(rows)
+
+
+def task_table(stats: list[bench.TaskStats]) -> str:
+    """One row per task: passed/runs, first-try passes/runs, mean time, mean iterations
+    when passed. One run says little; three runs per task say which tasks are reliable."""
+    width = max([len("TASK")] + [len(s.task_id) for s in stats])
+    rows = [f"{'TASK':<{width}}  {'PASSED':>6}  {'1ST TRY':>7}  {'MEAN TIME':>9}  ITER"]
+    for s in stats:
+        it = "-" if s.mean_iterations_passed is None else f"{s.mean_iterations_passed:.1f}"
+        rows.append(
+            f"{s.task_id:<{width}}  {s.passed:>3}/{s.runs:<2}  {s.first_try:>4}/{s.runs:<2}  "
+            f"{_fmt_seconds(s.mean_seconds):>9}  {it}"
+        )
+    t = bench.totals(stats)
+    rows.append(
+        f"{t['always_passed']}/{t['tasks']} task(s) passed every run; "
+        f"{t['first_try']}/{t['runs']} run(s) passed on the first try"
+    )
     return "\n".join(rows)
 
 
 def write_bench(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
-    path = cfg.runs_dir / f"bench-{spec.name}-{datetime.now():%Y%m%d-%H%M%S}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = {
-        "engine": spec.name,
-        "model": spec.model,
-        "runs": [{k: v for k, v in asdict(s).items() if k != "records"} for s in summaries],
-    }
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    return path
+    """runs/bench-ENGINE-STAMP.json: runs, by_task, totals and the environment."""
+    return bench.write(cfg, spec, summaries)
 
 
 def load_summaries(cfg: Config) -> list[RunSummary]:

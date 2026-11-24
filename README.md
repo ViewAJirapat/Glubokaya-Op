@@ -187,6 +187,20 @@ from `[lint]` in `swarm.toml`:
 `run`, `bench` and `validate` lint first and refuse to start on an error (`--no-lint`
 overrides). The MCP `write_task` tool lints what it wrote and removes it again on an error.
 
+### Bench per task and compare
+
+One run per task says little: the 14B passes a task on the second try one day and fails it
+the next. `swarm bench -r 3` runs every task three times and adds a table per task (passed,
+first-try passes, mean time, mean iterations when passed) and a line with how many tasks
+passed every run. The bench file keeps the runs plus `by_task`, `totals` and `environment`
+(GPU, Ollama version, the `OLLAMA_*` values the harness sees, `num_ctx`, harness commit).
+
+`swarm compare A.json B.json` puts two bench files side by side, one row per task, with `+`
+where B's pass rate is higher and `-` where it is lower, the totals, and every environment
+value that differs. Files from before this change (runs only) compare too; they just have no
+environment. Use it for "did this harness change help", "flash attention on or off" and
+"14B or 30B".
+
 ## Docker sandbox (opt-in)
 
 Set `sandbox = "docker"` on a target in `swarm.toml`, or pass `--sandbox docker` for one
@@ -270,7 +284,8 @@ tasks, so a local-model failure can be read as the model's limit rather than a h
 | Command | |
 |---|---|
 | `swarm run TASK... [-e ENGINE] [-n ITER] [-j N] [--keep] [--push [--pr]]` | run tasks (ids or unique prefixes) |
-| `swarm bench [TASK...] [-e ENGINE] [-r REPEAT]` | run tasks, print pass rate, save `runs/bench-*.json` |
+| `swarm bench [TASK...] [-e ENGINE] [-r REPEAT]` | run tasks, print pass rate (and a per-task table with `-r` above 1), save `runs/bench-*.json` |
+| `swarm compare A.json B.json` | two bench files task by task: passed, first try, mean time, mean iterations, totals, and the environment that differs |
 | `swarm validate` | oracle run: proves every task is solvable and meaningful |
 | `swarm integrate [BRANCH...]` | merge passing branches (default: newest per task), re-verify |
 | `swarm tasks` / `swarm runs` | list tasks / recent runs |
