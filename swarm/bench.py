@@ -137,7 +137,12 @@ def environment(cfg: Config, spec: EngineSpec) -> dict[str, Any]:
     return env
 
 
-def write(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
+def write(
+    cfg: Config,
+    spec: EngineSpec,
+    summaries: list[RunSummary],
+    gpu_peak: dict[str, Any] | None = None,
+) -> Path:
     stamp = datetime.now()
     path = cfg.runs_dir / f"bench-{spec.name}-{stamp:%Y%m%d-%H%M%S}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +153,7 @@ def write(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
         "created": stamp.isoformat(timespec="seconds"),
         "targets": sorted({s.target for s in summaries}),
         "environment": environment(cfg, spec),
+        "gpu_peak": gpu_peak,
         "totals": totals(stats),
         "by_task": [asdict(s) for s in stats],
         "runs": [{k: v for k, v in asdict(s).items() if k != "records"} for s in summaries],
@@ -163,6 +169,7 @@ class Bench:
     model: str | None
     environment: dict[str, Any]
     stats: list[TaskStats]
+    gpu_peak: dict[str, Any] | None = None
 
     @property
     def totals(self) -> dict[str, Any]:
@@ -188,6 +195,7 @@ def load(path: Path) -> Bench:
         model=data.get("model"),
         environment=dict(data.get("environment") or {}),
         stats=by_task(data["runs"]),
+        gpu_peak=data.get("gpu_peak") or None,
     )
 
 
@@ -247,6 +255,12 @@ def markdown(benches: list[Bench]) -> str:
             for k in ("gpu", "ollama_version", "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE")
             if env.get(k)
         )
+        peak = b.gpu_peak or {}
+        if peak.get("gpu_temp") is not None:
+            heat = f"peak core {peak['gpu_temp']:.0f} C"
+            if peak.get("thermal_slowdown"):
+                heat += " (thermal slowdown)"
+            setup = f"{setup}, {heat}" if setup else heat
         cells += [
             f"**{tot['passed']}/{tot['runs']}**",
             f"{tot['always_passed']}/{tot['tasks']}",

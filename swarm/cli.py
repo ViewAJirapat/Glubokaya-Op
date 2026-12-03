@@ -14,6 +14,7 @@ swarm studio [PROJECT]        desktop app: describe an app in a chat; the chief 
                               the harness builds it, with live logs, diffs and a preview
 swarm mcp                     MCP server on stdio: Claude Code, Claude Desktop or Antigravity
                               as the chief (plan, write tasks, run, read results; never edit)
+swarm gpu-watch               GPU peaks (temperature, power, thermal slowdown) until Ctrl+C
 swarm runs | tasks | clean
 """
 
@@ -23,9 +24,11 @@ import argparse
 import os
 import sys
 import threading
+import time
+from datetime import datetime
 from pathlib import Path
 
-from swarm import archlint, bench, dispatch, sandbox, tasklint
+from swarm import archlint, bench, dispatch, gpumon, sandbox, tasklint
 from swarm import config as config_mod
 from swarm.config import SANDBOX_KINDS, Config, EngineSpec, Target
 from swarm.engines import EngineError
@@ -139,6 +142,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("mcp", help="serve the harness to an MCP client on stdio (see README, MCP)")
 
+    p = sub.add_parser("gpu-watch", help="GPU peaks while anything uses the GPU (Ctrl+C ends)")
+    p.add_argument("--seconds", type=float, help="stop after this long (default: Ctrl+C)")
+
     sub.add_parser("docker-build", help="build the sandbox image (docker/Dockerfile)")
     sub.add_parser("tasks", help="list tasks")
     p = sub.add_parser("lint", help="check task prompts (see swarm/tasklint.py)")
@@ -166,24 +172,52 @@ def _run_like(cfg: Config, args: argparse.Namespace, spec: EngineSpec) -> int:
     if not _lint(cfg, target, tasks, abort=not args.no_lint):
         return 2
     log(f"target {target.name} | engine {spec.label} | {len(tasks)} task(s)")
-    summaries = dispatch.run_many(
-        cfg,
-        target,
-        tasks,
-        spec,
-        parallel=args.parallel,
-        repeat=getattr(args, "repeat", 1),
-        log=log,
-        max_iterations=args.max_iterations,
-        keep_worktree=args.keep,
-        push=getattr(args, "push", False),
-        pr=getattr(args, "pr", False),
-        budget_check=not args.no_budget_check,
-    )
+    monitor = None
+    if cfg.settings.gpu_monitor and spec.kind != "oracle":
+        csv = cfg.runs_dir / f"gpu-{datetime.now():%Y%m%d-%H%M%S}.csv"
+        monitor = gpumon.Monitor(csv).start()
+    try:
+        summaries = dispatch.run_many(
+            cfg,
+            target,
+            tasks,
+            spec,
+            parallel=args.parallel,
+            repeat=getattr(args, "repeat", 1),
+            log=log,
+            max_iterations=args.max_iterations,
+            keep_worktree=args.keep,
+            push=getattr(args, "push", False),
+            pr=getattr(args, "pr", False),
+            budget_check=not args.no_budget_check,
+        )
+    finally:
+        peak = monitor.stop() if monitor is not None else None
     log("\n" + dispatch.table(summaries))
+    if peak is not None and monitor is not None:
+        log(f"{peak.text()}\nGPU samples: {monitor.csv_path}")
     if args.cmd == "bench":
-        log(f"saved {dispatch.write_bench(cfg, spec, summaries)}")
+        gpu = peak.as_dict() if peak is not None else None
+        log(f"saved {dispatch.write_bench(cfg, spec, summaries, gpu)}")
     return 0 if all(s.status == PASSED for s in summaries) else 1
+
+
+def _gpu_watch(cfg: Config, seconds: float | None) -> int:
+    csv = cfg.runs_dir / f"gpu-watch-{datetime.now():%Y%m%d-%H%M%S}.csv"
+    monitor = gpumon.Monitor(csv).start()
+    if not monitor.running:
+        log("no nvidia-smi: nothing to watch")
+        return 2
+    log(f"watching the GPU every {gpumon.INTERVAL_MS / 1000:.0f}s; Ctrl+C to stop ({csv})")
+    try:
+        end = None if seconds is None else time.monotonic() + seconds
+        while end is None or time.monotonic() < end:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    peak = monitor.stop()
+    log(peak.text() if peak is not None else "GPU peak: no samples")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -225,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
                 render = archlint.report_json if args.json else archlint.report
                 log(render(result))
                 return 0 if result.ok else 1
+            case "gpu-watch":
+                return _gpu_watch(cfg, args.seconds)
             case "docker-build":
                 return 0 if sandbox.build_image(cfg.sandbox, log) else 1
             case "studio":

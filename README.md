@@ -214,6 +214,20 @@ environment. Use it for "did this harness change help", "flash attention on or o
 file: each task's passed/runs and first tries, the total, the tasks that always passed, the
 time and the setup), ready to paste into this README or HANDOVER.
 
+### GPU peaks
+
+`swarm run` and `swarm bench` sample `nvidia-smi` every two seconds for the whole command
+and print one line under the table: the peak core temperature, power, GPU use, VRAM and fan,
+and whether the card slowed itself down for heat or hit its power limit. The samples are
+saved as `runs/gpu-STAMP.csv`, and a bench file keeps the peak as `gpu_peak` (it shows in
+`swarm bench-table`). `swarm gpu-watch [--seconds N]` does the same for anything else that
+uses the GPU (Studio, `aider-local`, a model in another window) until Ctrl+C.
+
+GeForce cards with GDDR6X memory (the RTX 3080 Ti, for one) do not report the memory
+junction temperature to `nvidia-smi`; the line says so. Read it in HWiNFO64 ("GPU Memory
+Junction Temperature"), which can also log to a CSV next to the harness's. Turn the monitor
+off with `gpu_monitor = false` under `[defaults]`.
+
 ## Docker sandbox (opt-in)
 
 Set `sandbox = "docker"` on a target in `swarm.toml`, or pass `--sandbox docker` for one
@@ -298,6 +312,7 @@ tasks, so a local-model failure can be read as the model's limit rather than a h
 |---|---|
 | `swarm run TASK... [-e ENGINE] [-n ITER] [-j N] [--keep] [--push [--pr]]` | run tasks (ids or unique prefixes) |
 | `swarm bench [TASK...] [-e ENGINE] [-r REPEAT]` | run tasks, print pass rate (and a per-task table with `-r` above 1), save `runs/bench-*.json` |
+| `swarm gpu-watch [--seconds N]` | GPU peaks (temperature, power, thermal slowdown) while anything uses the GPU |
 | `swarm bench-table FILE...` | bench files as the Markdown engine table, one row each |
 | `swarm compare A.json B.json` | two bench files task by task: passed, first try, mean time, mean iterations, totals, and the environment that differs |
 | `swarm validate` | oracle run: proves every task is solvable and meaningful |

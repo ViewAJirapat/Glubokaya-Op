@@ -13,6 +13,8 @@ baseline_check = true        # base must be green and the hidden tests must fail
 # ollama_log = "work/ollama.log"  # Ollama's server log, when captured: each iteration's lines are
 #                              # searched for a context overflow ("truncated = 1", "context shift")
 #                              # and each run keeps its part as runs/<id>/ollama.log
+# gpu_monitor = true           # sample nvidia-smi during run/bench: peak temperature, power,
+#                              # thermal slowdown (runs/gpu-*.csv); off without an NVIDIA GPU
 
 # Swarm Studio (`swarm studio`): the chief plans in Ollama, the worker engine builds through
 # this harness. Projects (app repo, tasks, runs) live in projects_dir. Values shown are the

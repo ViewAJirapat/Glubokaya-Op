@@ -107,7 +107,14 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
   - `swarm bench-table FILE...` (`bench.markdown`): the engine table from bench files. On
     the October files it reproduces the README rows (14B architect 3/4 in 11m14s, the
     pagination pass on a retry). The refresh itself waits for phase E's bench run.
-- Health check now: 224 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **GPU peaks (2026-12-03, branch `feat/g`), after the owner fitted an RTX 3080 Ti (12 GB
+  GDDR6X).** `swarm/gpumon.py`: `run` and `bench` sample `nvidia-smi` every 2 s and print the
+  peak core temperature, power, use, VRAM, fan and thermal slowdown; `runs/gpu-*.csv`;
+  `gpu_peak` in bench files; `swarm gpu-watch`. The driver reports no memory junction
+  temperature for GDDR6X (`temperature.memory` is HBM only, N/A here), so that number comes
+  from HWiNFO64. Idle reading on the new card: core 37 C, 26 W. Every speed and fit number
+  above was measured on the GTX 1080 Ti and needs re-measuring on this card.
+- Health check now: 229 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)

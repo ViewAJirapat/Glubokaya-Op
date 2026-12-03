@@ -101,9 +101,14 @@ def task_table(stats: list[bench.TaskStats]) -> str:
     return "\n".join(rows)
 
 
-def write_bench(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
-    """runs/bench-ENGINE-STAMP.json: runs, by_task, totals and the environment."""
-    return bench.write(cfg, spec, summaries)
+def write_bench(
+    cfg: Config,
+    spec: EngineSpec,
+    summaries: list[RunSummary],
+    gpu_peak: dict[str, Any] | None = None,
+) -> Path:
+    """runs/bench-ENGINE-STAMP.json: runs, by_task, totals, environment and the GPU peak."""
+    return bench.write(cfg, spec, summaries, gpu_peak)
 
 
 def load_summaries(cfg: Config) -> list[RunSummary]:
