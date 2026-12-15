@@ -202,7 +202,8 @@ After the restart, in `E:\Playground_Projects\04_AgentSwarm-studio` (this worktr
     (outline, scenarios, retries) and `FilePlanner`;
   - the project and the build loop with review (`project.py`);
   - the server, the UI, the preview and `swarm studio`;
-  - the worker engine `studio-14b`: `local-14b-arch` without the repo map;
+  - the worker engine `studio-30b` (since 2026-12-15; ChatBook was built with `studio-14b`):
+    `local-30b-arch` without the repo map;
   - the CONTRACT docstring is put back on top by the harness after every edit
     (`protected_blocks = ["CONTRACT"]` in `frames/webapp.toml`; phase A replaced the frame's
     own `tools/restore_contracts.py` on 2026-11-11). `Project.update_frame()` brings existing
@@ -442,9 +443,10 @@ The 30B (downloaded 2026-12-15, 18.6 GB; it fits this card almost whole, which t
 repeated bench, 2 of 3 runs; its third run ended `stuck: same diff 3 times`. It is faster on
 pagination (2m00s against 3m38s) and slugify (58 s against 72 s) and slower on discounts
 (3m41s against 2m02s, always on a retry where the 14B passed first time). Overall 11/12
-against 9/12 in less time, so it is the stronger default on this PC; the defaults in
-`swarm.toml` (`aider-local`, `studio-14b`, the target default engine) still name the 14B
-until the owner decides.
+against 9/12 in less time, so it is the stronger default on this PC. Since 2026-12-15 it is
+the default everywhere: `[defaults] engine = "local-30b-arch"`, Studio's worker `studio-30b`
+and chief `qwen3-coder:30b` at 16k, and `aider-local`'s `$DefaultBrain = '30b'`. Studio has
+not been run with the 30B yet.
 
 ---
 
@@ -547,14 +549,14 @@ until the owner decides.
   - Ollama 0.40.6 on the original PC. The desktop app auto-updates; the RTX 4080 PC has 0.40.10.
   - Docker Desktop 29.x (optional)
 
-**GPU: the defaults assume ~11 GB of VRAM.** This is a rough guide for retuning on another card; verify with `ollama ps`, aiming for ~100% GPU:
+**GPU: the defaults assume ~16 GB of VRAM (the 30B; until 2026-12-15 the 14B on ~11 GB).** This is a rough guide for retuning on another card; verify with `ollama ps`, aiming for ~100% GPU:
 
 | VRAM | Suggested default brain | Context (`num_ctx`) |
 |---|---|---|
 | < 8 GB | `7b` (CPU offload likely) | 8192 |
 | 8–10 GB | `7b` | 16384 |
-| 11–12 GB | `14b` (current default; 100% GPU on the RTX 4080 Laptop) | 8192 |
-| 16 GB+ | `14b`, fully on the GPU | 16384 |
+| 11–12 GB | `14b` (100% GPU on the RTX 4080 Laptop) | 8192 |
+| 16 GB+ | `30b` (current default; ~99% GPU on the Radeon VII) | 16384 |
 
 The default is changed in `local-ai/aider-local.ps1` (`$DefaultBrain`). Context sizes live in **both** `local-ai/model.settings.yml` and `config/aider.model.settings.yml`. Mixture-of-experts models bigger than the GPU (e.g. `30b`, 18 GB) still run, split between GPU and RAM, at ~20-35 tok/s on the RTX 4080 Laptop.
 
@@ -624,7 +626,7 @@ The default is changed in `local-ai/aider-local.ps1` (`$DefaultBrain`). Context 
 - `docker/Dockerfile`: sandbox image.
 
 **Local AI:**
-- `local-ai/aider-local.ps1`: the launcher (`$DefaultBrain = '14b'`, `$DefaultArchitect = $true`; brains `7b`, `14b`, `16b`, `30b`).
+- `local-ai/aider-local.ps1`: the launcher (`$DefaultBrain = '30b'`, `$DefaultArchitect = $true`; brains `7b`, `14b`, `16b`, `30b`).
 - `local-ai/model.settings.yml`: interactive model options.
 - `local-ai/install.ps1`: creates the `aider-local` shim.
 

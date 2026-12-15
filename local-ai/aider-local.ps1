@@ -6,12 +6,14 @@
 #   aider-local --normal                 skip the planning pass (faster, less careful)
 #   aider-local --list                   show the brains and whether they are downloaded
 #
-# Own options: --brain <7b|14b|16b|ollama-tag>, --hand <...>, --normal, --list.
+# Own options: --brain <7b|14b|16b|30b|ollama-tag>, --hand <...>, --normal, --list.
 # Everything else goes to Aider unchanged (e.g. --message "...", file names).
 # Default brain: $env:AIDER_LOCAL_BRAIN if set, else $DefaultBrain below.
 #
 # Defaults come from the swarm benchmark (4 demo tasks, 2026-10-21; see README.md):
 #   14b + architect 3/4 | 14b 2/4 | 7b + architect 2/4 | 7b 1/4 | 16b 1/4 | 16b + architect 0/4
+# Repeated bench on the Radeon VII (16 GB, 3 runs per task, 2026-12-15):
+#   30b + architect 11/12 | 14b + architect 9/12  -> 30b is the default
 
 $ErrorActionPreference = 'Stop'
 
@@ -19,9 +21,9 @@ $Brains = [ordered]@{
     '7b'  = 'qwen2.5-coder:7b'       # 4.7 GB, 100% GPU, fastest
     '14b' = 'qwen2.5-coder:14b'      # 9.0 GB, tight on 11 GB
     '16b' = 'deepseek-coder-v2:16b'  # 8.9 GB mixture-of-experts, fast for its size
-    '30b' = 'qwen3-coder:30b'        # 18 GB mixture-of-experts, about half on the CPU at 12 GB
+    '30b' = 'qwen3-coder:30b'        # 18 GB mixture-of-experts, ~99% on the GPU at 16 GB
 }
-$DefaultBrain = '14b'
+$DefaultBrain = '30b'   # needs ~16 GB of VRAM; on 11-12 GB use '14b'
 $DefaultArchitect = $true   # plan, then edit: +1 task for both Qwen models in the benchmark
 $OllamaBase = 'http://127.0.0.1:11434'
 $Settings = Join-Path $PSScriptRoot 'model.settings.yml'

@@ -109,14 +109,15 @@ command, the demo repos or run logs. Recreate those once per PC (Windows, PowerS
 5. **Models.** Optional: if C: is small, first point Ollama at a bigger drive with
    `setx OLLAMA_MODELS D:\ollama-models`. Then pull the default brain, plus the 7B for quick edits:
    ```
-   ollama pull qwen2.5-coder:14b
+   ollama pull qwen3-coder:30b
    ollama pull qwen2.5-coder:7b
    ```
    Copying the `models` folder from the old PC over USB or the network also works and skips the
    download.
 6. **Check it:** `aider-local --list`, then `ollama ps` after a first request.
-   - The 14B default assumes ~11 GB of VRAM.
-   - With less VRAM, use `aider-local --brain 7b` or set `$DefaultBrain = '7b'` in `local-ai\aider-local.ps1`.
+   - The 30B default (18.6 GB download) assumes ~16 GB of VRAM.
+   - With 11-12 GB, pull `qwen2.5-coder:14b` and use `--brain 14b` (or set `$DefaultBrain = '14b'`
+     in `local-ai\aider-local.ps1`, and the 14B engines in `swarm.toml`); with less, `7b`.
    - With more, raise `num_ctx` in `local-ai/model.settings.yml`.
 
 **Working on two PCs:** run `git pull` before you start and `git push` when you stop, so neither
@@ -361,7 +362,8 @@ Global options go before the command: `-t TARGET`, `-c CONFIG`, `--sandbox none|
    - stubs with a CONTRACT docstring;
    - harness tasks;
    - **hidden acceptance tests**, made from the examples.
-5. The worker engine (`studio-14b`: `local-14b-arch` without the repo map) builds one
+5. The worker engine (`studio-30b`: `local-30b-arch` without the repo map; ChatBook was
+   built with `studio-14b`) builds one
    feature at a time through `run_task`.
 6. Each feature that passes is reviewed with `integrate`, merged to the app's `main`, and
    shown in a **live preview**.
