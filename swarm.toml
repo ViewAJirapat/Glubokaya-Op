@@ -10,6 +10,7 @@ verify_timeout = 300         # seconds per verification command
 feedback_chars = 6000        # failure output fed back per attempt; keep small for 16k-context models
 acceptance_feedback = "full" # full | summary | none: how much hidden-test output the agent sees
 baseline_check = true        # base must be green and the hidden tests must fail on it
+stop_when_stuck = 2          # end a run when its diff repeats this many times in a row (0: never)
 # ollama_log = "work/ollama.log"  # Ollama's server log, when captured: each iteration's lines are
 #                              # searched for a context overflow ("truncated = 1", "context shift")
 #                              # and each run keeps its part as runs/<id>/ollama.log

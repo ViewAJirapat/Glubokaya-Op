@@ -178,6 +178,19 @@ PowerShell:
 ollama serve *> E:\Playground_Projects\04_AgentSwarm\work\ollama.log
 ```
 
+### Retries
+
+When an attempt fails, the next one is told why. Pytest output is shortened first: failures
+that share an error are shown once, with the names of the tests that share it, and the paths
+into the run folder are dropped (`swarm/pytestfeed.py`). When an attempt fails exactly the
+tests the previous one failed, the feedback says so in one line instead of listing the names
+again. The full output stays in `iter-N/gates.log`.
+
+When an attempt writes the same code as the one before, the feedback starts with a warning.
+When it happens again (`stop_when_stuck = 2` under `[defaults]`, 0 turns it off), the run
+ends as failed with `stuck: same diff 3 times`: identical code fails identically, so a
+fourth attempt would only spend GPU time.
+
 ### Task lint
 
 `swarm lint` reads every task the way the model will and reports, per task, with the limits

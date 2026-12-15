@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from swarm import archlint, blocks, git, guard, sandbox, verify
+from swarm import archlint, blocks, git, guard, pytestfeed, sandbox, verify
 from swarm import engines as engines_mod
 from swarm.config import Config, EngineSpec, Target
 from swarm.engines import AgentContext, make_engine
@@ -50,6 +50,7 @@ class IterationRecord:
     prompt_tokens: int | None = None  # the budget check's count (prompt, rules, named files)
     tokens: list[list[int]] = field(default_factory=list)  # [sent, received] per LLM call
     overflowed: bool = False  # the Ollama log reported a context overflow during the call
+    failed_tests: list[str] = field(default_factory=list)  # pytest ids, gates and hidden tests
 
 
 @dataclass
@@ -212,7 +213,11 @@ def build_feedback(
     budget: int,
     acceptance_mode: str,
     restored: list[str] | None = None,
+    same_failures_as: int | None = None,
 ) -> str:
+    """What the next attempt is told. Pytest output is de-duplicated first (one example
+    per distinct error, pytestfeed.dedupe); with `same_failures_as`, the failing tests are
+    exactly those of that attempt and the names give way to one line saying so."""
     parts: list[str] = []
     if report.folded_commits:
         parts.append("You created commits; the harness turned them back into uncommitted edits.")
@@ -241,13 +246,15 @@ def build_feedback(
     per_stage = budget // max(1, shown)
     for s in failed:
         why = "timed out" if s.timed_out else f"exit {s.returncode}"
-        parts.append(f"### FAILED: `{s.name}` ({why})\n```\n{clip(s.output, per_stage)}\n```")
+        text = pytestfeed.dedupe(s.output, same_failures_as)
+        parts.append(f"### FAILED: `{s.name}` ({why})\n```\n{clip(text, per_stage)}\n```")
     if acceptance is not None and acc_failed:
         header = f"### FAILED: hidden acceptance tests ({acceptance.detail})"
         if acceptance_mode == "none":
             parts.append(header + "\nOutput withheld. Re-read the task statement.")
         else:
-            parts.append(f"{header}\n```\n{clip(acceptance.output, per_stage)}\n```")
+            text = pytestfeed.dedupe(acceptance.output, same_failures_as)
+            parts.append(f"{header}\n```\n{clip(text, per_stage)}\n```")
     passing = [f"`{s.name}`" for s in stages if s.ok]
     if passing and (failed or acc_failed):
         parts.append("Already passing: " + ", ".join(passing))
@@ -420,6 +427,8 @@ def run_task(
         tb = TB_FOR_MODE[settings.acceptance_feedback]
         feedback: str | None = None
         previous_diff = ""
+        previous_failed: list[str] = []
+        repeats = 0  # how many attempts in a row produced the previous attempt's diff
         for n in range(1, s.max_iterations + 1):
             idir = run_dir / f"iter-{n}"
             idir.mkdir()
@@ -488,6 +497,12 @@ def run_task(
             (idir / "diff.patch").write_text(diff, encoding="utf-8")
             stuck = bool(diff) and diff == previous_diff
             previous_diff = diff
+            repeats = repeats + 1 if stuck else 0
+            failed_ids = sorted(
+                {t for st in all_stages if not st.ok for t in pytestfeed.failed_tests(st.output)}
+            )
+            same_failures_as = n - 1 if failed_ids and failed_ids == previous_failed else None
+            previous_failed = failed_ids
 
             passed = (
                 bool(report.changes) and not report.violations and all(st.ok for st in all_stages)
@@ -508,6 +523,7 @@ def run_task(
                 prompt_tokens=prompt_tokens,
                 tokens=tokens,
                 overflowed=bool(overflow),
+                failed_tests=failed_ids,
             )
             s.records.append(rec)
             s.iterations = n
@@ -529,6 +545,8 @@ def run_task(
                 line += " | CONTEXT OVERFLOW (see overflow.txt)"
             if report.violations:
                 line += f" | {len(report.violations)} forbidden line(s)"
+            if stuck:
+                line += f" | same code as attempt {n - 1}"
             say("  " + line)
 
             if passed:
@@ -545,6 +563,7 @@ def run_task(
                 settings.feedback_chars,
                 settings.acceptance_feedback,
                 restored,
+                same_failures_as,
             )
             if stuck:
                 feedback = (
@@ -553,6 +572,11 @@ def run_task(
                     "logic that produces the wrong values.\n\n" + feedback
                 )
             (idir / "feedback.md").write_text(feedback, encoding="utf-8")
+            if settings.stop_when_stuck and repeats >= settings.stop_when_stuck:
+                s.status = FAILED
+                s.error = f"stuck: same diff {repeats + 1} times"
+                say(f"FAILED: {s.error}; another attempt would get the same feedback")
+                break
         else:
             s.status = FAILED
             say(f"FAILED after {s.max_iterations} iteration(s)")

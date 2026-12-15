@@ -28,6 +28,9 @@ class Settings:
     # Sample nvidia-smi during `run` and `bench` (swarm/gpumon.py): peak temperature, power,
     # thermal slowdown; off by itself when there is no NVIDIA GPU.
     gpu_monitor: bool = True
+    # End a run as failed when its diff repeats this many times in a row (0: never). The
+    # first repeat only adds a warning to the feedback; identical code fails identically.
+    stop_when_stuck: int = 2
 
 
 @dataclass

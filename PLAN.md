@@ -51,7 +51,7 @@ gates green (`pytest`, `ruff`, `mypy --strict`), HANDOVER updated.
 | A | Protected CONTRACT blocks in the harness | fewer failed runs to diagnose | done 2026-11-11 |
 | B | Context-budget check and token counts | no silent overflows; the cost line gets numbers | done 2026-11-11 |
 | L | Task lint | prompt mistakes caught before a 20-minute run | done 2026-11-11 |
-| R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | 1 day |
+| R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | done 2026-12-15 |
 | E | Bench per task and `compare` | pick the local model that needs the least Claude help | built 2026-11-24; proof run waits for the GPU |
 | G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | built 2026-11-24; the table refresh waits for phase E's run |
 
@@ -176,7 +176,11 @@ two cb-38 prompts, so "a numbered step that mentions code but shows no code line
 3. Prove: ChatBook's first cb-38 prompt (harness `ed752d7`) warns; the fixed one
    (`464ce20`) passes.
 
-### Phase R: cheaper retries
+### Phase R: cheaper retries (done 2026-12-15)
+
+Done as written. Replaying cb-38: feedback per attempt from 1,841 to 891 then 731 tokens,
+nothing clipped; the run stops after attempt 3 instead of 4. The de-duplication lives in its
+own module, `swarm/pytestfeed.py`, not in a `_dedupe_pytest` helper.
 
 1. `_dedupe_pytest` in `build_feedback`; the full output stays in `gates.log`.
 2. `IterationRecord.failed_tests`; an unchanged set becomes one line.
