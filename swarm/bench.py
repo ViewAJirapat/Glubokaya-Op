@@ -137,7 +137,12 @@ def environment(cfg: Config, spec: EngineSpec) -> dict[str, Any]:
     return env
 
 
-def write(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
+def write(
+    cfg: Config,
+    spec: EngineSpec,
+    summaries: list[RunSummary],
+    gpu_peak: dict[str, Any] | None = None,
+) -> Path:
     stamp = datetime.now()
     path = cfg.runs_dir / f"bench-{spec.name}-{stamp:%Y%m%d-%H%M%S}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +153,7 @@ def write(cfg: Config, spec: EngineSpec, summaries: list[RunSummary]) -> Path:
         "created": stamp.isoformat(timespec="seconds"),
         "targets": sorted({s.target for s in summaries}),
         "environment": environment(cfg, spec),
+        "gpu_peak": gpu_peak,
         "totals": totals(stats),
         "by_task": [asdict(s) for s in stats],
         "runs": [{k: v for k, v in asdict(s).items() if k != "records"} for s in summaries],
@@ -163,6 +169,7 @@ class Bench:
     model: str | None
     environment: dict[str, Any]
     stats: list[TaskStats]
+    gpu_peak: dict[str, Any] | None = None
 
     @property
     def totals(self) -> dict[str, Any]:
@@ -188,6 +195,7 @@ def load(path: Path) -> Bench:
         model=data.get("model"),
         environment=dict(data.get("environment") or {}),
         stats=by_task(data["runs"]),
+        gpu_peak=data.get("gpu_peak") or None,
     )
 
 
@@ -214,6 +222,53 @@ def _cells(s: TaskStats | None) -> tuple[str, str, str, str]:
         _secs(s.mean_seconds),
         _iters(s.mean_iterations_passed),
     )
+
+
+def markdown(benches: list[Bench]) -> str:
+    """The engine table as Markdown, one row per bench file: per task `passed/runs` (with
+    the first-try count when runs repeat), the pass total, the total time, and the
+    environment that matters for the GPU. Paste it into README/HANDOVER instead of typing
+    the numbers."""
+    ids: list[str] = []
+    for b in benches:
+        ids += [s.task_id for s in b.stats if s.task_id not in ids]
+    head = ["Engine", *ids, "Pass", "Always", "Time", "Setup"]
+    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for b in benches:
+        by = {s.task_id: s for s in b.stats}
+        cells = [f"`{b.engine}`"]
+        for t in ids:
+            s = by.get(t)
+            if s is None:
+                cells.append("-")
+                continue
+            cell = f"{s.passed}/{s.runs}"
+            if s.runs > 1:
+                cell += f" ({s.first_try} first try)"
+            elif s.passed and s.first_try == 0:
+                cell += " (retry)"
+            cells.append(cell)
+        tot = b.totals
+        env = b.environment
+        setup = ", ".join(
+            f"{k} {env[k]}"
+            for k in ("gpu", "ollama_version", "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE")
+            if env.get(k)
+        )
+        peak = b.gpu_peak or {}
+        if peak.get("gpu_temp") is not None:
+            heat = f"peak core {peak['gpu_temp']:.0f} C"
+            if peak.get("thermal_slowdown"):
+                heat += " (thermal slowdown)"
+            setup = f"{setup}, {heat}" if setup else heat
+        cells += [
+            f"**{tot['passed']}/{tot['runs']}**",
+            f"{tot['always_passed']}/{tot['tasks']}",
+            _secs(tot["seconds"]),
+            setup or "not recorded",
+        ]
+        rows.append("| " + " | ".join(cells) + " |")
+    return "\n".join(rows)
 
 
 def compare(a: Bench, b: Bench) -> str:

@@ -25,6 +25,9 @@ class Settings:
     # Ollama's server log, when the owner captures one: after each agent call the lines it
     # appended are searched for a context overflow (engines.OVERFLOW_PATTERNS).
     ollama_log: Path | None = None
+    # Sample nvidia-smi during `run` and `bench` (swarm/gpumon.py): peak temperature, power,
+    # thermal slowdown; off by itself when there is no NVIDIA GPU.
+    gpu_monitor: bool = True
 
 
 @dataclass

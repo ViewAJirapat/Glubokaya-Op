@@ -22,7 +22,8 @@ current state (setup, decisions, dead ends, open issues), read [`HANDOVER.md`](H
 | 12 | Phase A: protected blocks | 2026-11-11 | `e8a43c1` .. | `protected_blocks`: the harness keeps a file's CONTRACT block on top; replaces the per-project restorers |
 | 13 | Phase B: context budget, token counts | 2026-11-11 | `35502a7` | a prompt that cannot fit is refused before the call; aider's token lines and Ollama overflows recorded |
 | 14 | Phase L: task lint | 2026-11-11 | `15eb67d` | `swarm lint`: seven checks on a task's prompt, run before every run; the cb-38 mistake is one of them |
-| 15 | Phase E: bench per task, compare | 2026-11-24 | `feat/e` | `bench -r N` says which tasks are reliable; `swarm compare` shows what a change did, task by task |
+| 15 | Phase E: bench per task, compare | 2026-11-24 | `545bbe6` | `bench -r N` says which tasks are reliable; `swarm compare` shows what a change did, task by task |
+| 16 | Phase G: clean --failed, per-run Ollama log, bench-table | 2026-11-24 | `feat/g` | less hand work after a wave; the engine table comes from bench files |
 
 ### 0. The blueprint
 
@@ -243,6 +244,18 @@ doing nothing. The fixes are listed in the README under "What changed from the b
 - **Tests:** `tests/test_bench.py`: groups and totals, the table, a real oracle bench with
   two runs, the environment against a stub Ollama, compare marks and environment diff, the
   command line.
+
+### 16. Phase G: clean --failed, per-run Ollama log, bench-table (2026-11-24)
+
+- **What:** `dispatch.clean_failed` and `swarm clean --failed` (refused together with
+  `--branches`, which deletes every agent branch); `engines.log_since` (shared with the
+  overflow check; reads from 0 when the log was rotated) and `runner.save_ollama_log`;
+  `bench.markdown` and `swarm bench-table`.
+- **Why a table command instead of a hand edit:** the plan asked for the HANDOVER engine
+  table to be refreshed with phase E's numbers, and those need the 35-minute GPU run. The
+  command makes the refresh a paste once that run exists, and it was checked against the
+  October rows.
+- **Tests:** `tests/test_phase_g.py`.
 
 ## Part 2: how to develop it
 

@@ -98,7 +98,23 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
   - Not yet done: the proof run `swarm -t demo bench -r 3 -e local-14b-arch` (about 35 min
     on the 1080 Ti, needs Ollama and the owner's OK for the GPU) and the engine table row it
     produces.
-- Health check now: 219 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **Phase G (2026-11-24, branch `feat/g`): less hand work after a wave.**
+  - `swarm clean --failed` (`dispatch.clean_failed`): removes the kept worktree and agent
+    branch of every failed or errored run; the run folder stays and its `summary.json` no
+    longer names a worktree. Passed runs kept with `--keep` are left alone.
+  - `runs/<id>/ollama.log` (`runner.save_ollama_log`, `engines.log_since`): the server log
+    lines written during the run, the last 2 MB, when `[defaults] ollama_log` is set.
+  - `swarm bench-table FILE...` (`bench.markdown`): the engine table from bench files. On
+    the October files it reproduces the README rows (14B architect 3/4 in 11m14s, the
+    pagination pass on a retry). The refresh itself waits for phase E's bench run.
+- **GPU peaks (2026-12-03, branch `feat/g`), after the owner fitted an RTX 3080 Ti (12 GB
+  GDDR6X).** `swarm/gpumon.py`: `run` and `bench` sample `nvidia-smi` every 2 s and print the
+  peak core temperature, power, use, VRAM, fan and thermal slowdown; `runs/gpu-*.csv`;
+  `gpu_peak` in bench files; `swarm gpu-watch`. The driver reports no memory junction
+  temperature for GDDR6X (`temperature.memory` is HBM only, N/A here), so that number comes
+  from HWiNFO64. Idle reading on the new card: core 37 C, 26 W. Every speed and fit number
+  above was measured on the GTX 1080 Ti and needs re-measuring on this card.
+- Health check now: 229 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)

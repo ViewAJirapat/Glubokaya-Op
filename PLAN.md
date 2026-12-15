@@ -53,7 +53,7 @@ gates green (`pytest`, `ruff`, `mypy --strict`), HANDOVER updated.
 | L | Task lint | prompt mistakes caught before a 20-minute run | done 2026-11-11 |
 | R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | 1 day |
 | E | Bench per task and `compare` | pick the local model that needs the least Claude help | built 2026-11-24; proof run waits for the GPU |
-| G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | half a day |
+| G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | built 2026-11-24; the table refresh waits for phase E's run |
 
 ### Phase S: Studio on `main`, pluggable chief (done 2026-11-11)
 
@@ -200,10 +200,13 @@ the harness commit, and the totals count the tasks that passed every run. Step 4
    HANDOVER's engine table gets the new row and the old rows a "before flash attention"
    mark.
 
-### Phase G: smaller
+### Phase G: smaller (built 2026-11-24)
 
 `swarm clean --failed`; per-run `ollama.log` from `settings.ollama_log`; the HANDOVER
 engine table refresh with phase E's numbers.
+
+The first two are done. For the third, `swarm bench-table` renders the table from bench
+files; the refresh is a paste once phase E's bench has run on the GPU.
 
 ## 3. What is not in the plan, and why
 

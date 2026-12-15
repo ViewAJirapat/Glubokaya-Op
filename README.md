@@ -168,6 +168,15 @@ After the call, aider's `Tokens: X sent, Y received` lines go into the iteration
 With `ollama_log` set under `[defaults]` (Ollama's server log, when you capture one), the
 lines it appended during the call are searched for an overflow (`truncated = 1`, `context
 shift`); a hit is `iter-N/overflow.txt`, `overflows` in the summary and a `!` in the table.
+Each run also keeps the server log lines written while it ran as `runs/<id>/ollama.log` (the
+last 2 MB of them; with `-p` above 1 the other runs' lines are in it too).
+
+To capture the log, start the server with its output going to the file, for example in
+PowerShell:
+
+```powershell
+ollama serve *> E:\Playground_Projects\04_AgentSwarm\work\ollama.log
+```
 
 ### Task lint
 
@@ -200,6 +209,24 @@ where B's pass rate is higher and `-` where it is lower, the totals, and every e
 value that differs. Files from before this change (runs only) compare too; they just have no
 environment. Use it for "did this harness change help", "flash attention on or off" and
 "14B or 30B".
+
+`swarm bench-table FILE...` prints bench files as the Markdown engine table (one row per
+file: each task's passed/runs and first tries, the total, the tasks that always passed, the
+time and the setup), ready to paste into this README or HANDOVER.
+
+### GPU peaks
+
+`swarm run` and `swarm bench` sample `nvidia-smi` every two seconds for the whole command
+and print one line under the table: the peak core temperature, power, GPU use, VRAM and fan,
+and whether the card slowed itself down for heat or hit its power limit. The samples are
+saved as `runs/gpu-STAMP.csv`, and a bench file keeps the peak as `gpu_peak` (it shows in
+`swarm bench-table`). `swarm gpu-watch [--seconds N]` does the same for anything else that
+uses the GPU (Studio, `aider-local`, a model in another window) until Ctrl+C.
+
+GeForce cards with GDDR6X memory (the RTX 3080 Ti, for one) do not report the memory
+junction temperature to `nvidia-smi`; the line says so. Read it in HWiNFO64 ("GPU Memory
+Junction Temperature"), which can also log to a CSV next to the harness's. Turn the monitor
+off with `gpu_monitor = false` under `[defaults]`.
 
 ## Docker sandbox (opt-in)
 
@@ -285,6 +312,8 @@ tasks, so a local-model failure can be read as the model's limit rather than a h
 |---|---|
 | `swarm run TASK... [-e ENGINE] [-n ITER] [-j N] [--keep] [--push [--pr]]` | run tasks (ids or unique prefixes) |
 | `swarm bench [TASK...] [-e ENGINE] [-r REPEAT]` | run tasks, print pass rate (and a per-task table with `-r` above 1), save `runs/bench-*.json` |
+| `swarm gpu-watch [--seconds N]` | GPU peaks (temperature, power, thermal slowdown) while anything uses the GPU |
+| `swarm bench-table FILE...` | bench files as the Markdown engine table, one row each |
 | `swarm compare A.json B.json` | two bench files task by task: passed, first try, mean time, mean iterations, totals, and the environment that differs |
 | `swarm validate` | oracle run: proves every task is solvable and meaningful |
 | `swarm integrate [BRANCH...]` | merge passing branches (default: newest per task), re-verify |
@@ -292,6 +321,7 @@ tasks, so a local-model failure can be read as the model's limit rather than a h
 | `swarm lint [TASK...]` | check the task prompts for the mistakes that cost a failed run (below); run, bench and validate do it first (`--no-lint` to start anyway) |
 | `--no-budget-check` (run, bench, validate) | send the prompt even when it cannot fit the engine's `context_window` |
 | `swarm clean [--branches]` | remove worktrees (and `agent/*`, `integration/*` branches, leftover sandbox containers) |
+| `swarm clean --failed` | only failed and errored runs: their kept worktrees and agent branches; `runs/<id>` (logs, `final.patch`) stays |
 | `swarm archlint [PATH] [--json]` | check a checkout (default: the target repo) against the target's architecture rules |
 | `swarm docker-build` | build the sandbox image from `docker/Dockerfile` |
 | `swarm studio [PROJECT] [-e ENGINE] [--chief NAME] [--window auto\|webview\|edge\|browser\|none] [--plan-file F]` | open Swarm Studio (below) |
