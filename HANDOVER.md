@@ -95,9 +95,9 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
   per-task table when a task ran more than once; `swarm compare A.json B.json`.
   - Checked on the October bench files: `compare` of `local-14b` against `local-14b-arch`
     gives 2/4 against 3/4 and 10m07s against 11m14s, the rows in section 1.
-  - Not yet done: the proof run `swarm -t demo bench -r 3 -e local-14b-arch` (about 35 min
-    on the 1080 Ti, needs Ollama and the owner's OK for the GPU) and the engine table row it
-    produces.
+  - Proof run done 2026-12-15 on the Radeon VII: 9/12, the same three tasks reliable and
+    durations never solved; row in section 1 ("On the AMD Radeon VII"). The bench file's
+    `gpu` field is empty on this card (it reads `nvidia-smi`).
 - **Phase G (2026-11-24, branch `feat/g`): less hand work after a wave.**
   - `swarm clean --failed` (`dispatch.clean_failed`): removes the kept worktree and agent
     branch of every failed or errored run; the run folder stays and its `summary.json` no
@@ -133,8 +133,8 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
     5 minutes on the 1080 Ti) is saved.
 - The GPU-peaks entry above was written for the RTX 3080 Ti. Since 2026-12-15 the PC has an
   AMD Radeon VII (16 GB HBM2); `nvidia-smi` is gone, so the monitor is off. Ollama runs the
-  14B fully on it (`size_vram` = size). A partial bench: demo-001 passed 3/3 on the second
-  try in 2m40s to 3m41s, about the 1080 Ti's 2m38s.
+  14B fully on it (`size_vram` = size) through the Vulkan backend; `ollama serve` started
+  from the Claude app's shell found the card too. Full bench: 9/12, see section 1.
 - Health check now: 235 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
@@ -422,6 +422,19 @@ It started from the owner's blueprint (`autonomous_coding_agent_swarm_blueprint.
 
 qwen3-coder:30b is the first local brain to solve durations, but it missed discounts. The two
 are tied; repeat runs (`-r 3`) would settle the default brain.
+
+**On the AMD Radeon VII (16 GB HBM2, Vulkan backend, Ollama 0.40.13), 2026-12-15, three runs
+each** (`swarm bench -r 3`, PLAN.md phase E; default f16 KV cache, no flash attention):
+
+| Engine | Pagination | Slugify | Durations | Discounts | Pass | Always | Time |
+|---|---|---|---|---|---|---|---|
+| `local-14b-arch` | 3/3 (0 first try, mean 2.3 attempts) | 3/3 (3 first try) | 0/3 | 3/3 (3 first try) | **9/12** | 3/4 | 39m09s |
+
+The three runs agree with the single October run task by task: pagination always needs a
+retry, slugify and discounts pass first time, durations never passes (one of its runs ended
+as `stuck: same diff 3 times`, phase R). Per task it is about 10% slower than October (for
+example 72 s against 64 s for slugify), with flash attention and the q8_0 cache off.
+`swarm compare` and `swarm bench-table` on the two bench files produced these numbers.
 
 ---
 

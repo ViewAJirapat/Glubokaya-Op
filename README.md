@@ -283,6 +283,10 @@ and the oracle also stay on the host (Claude is restricted to file tools).
 
 ## Results (demo tasks, 4 attempts max, GTX 1080 Ti)
 
+**Radeon VII, 2026-12-15, three runs per task** (`swarm bench -r 3`): `local-14b-arch` passed
+9/12. Pagination 3/3 (always on a retry), slugify 3/3 and discounts 3/3 (first try),
+durations 0/3, in 39 minutes: the same picture as the single runs below, now repeated.
+
 **Local brains (2026-10-21).** "Architect" = Aider's `--architect` mode: the same model plans the
 change in prose, then a second pass edits.
 

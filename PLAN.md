@@ -52,7 +52,7 @@ gates green (`pytest`, `ruff`, `mypy --strict`), HANDOVER updated.
 | B | Context-budget check and token counts | no silent overflows; the cost line gets numbers | done 2026-11-11 |
 | L | Task lint | prompt mistakes caught before a 20-minute run | done 2026-11-11 |
 | R | Cheaper retries, stop when stuck | fewer wasted iterations, shorter logs to read | done 2026-12-15 |
-| E | Bench per task and `compare` | pick the local model that needs the least Claude help | built 2026-11-24; proof run waits for the GPU |
+| E | Bench per task and `compare` | pick the local model that needs the least Claude help | done 2026-12-15 |
 | G | `clean --failed`, per-run Ollama log, HANDOVER table | less hand work after a wave | built 2026-11-24; the table refresh waits for phase E's run |
 
 ### Phase S: Studio on `main`, pluggable chief (done 2026-11-11)
@@ -192,8 +192,10 @@ own module, `swarm/pytestfeed.py`, not in a `_dedupe_pytest` helper.
 ### Phase E: bench per task and compare (built 2026-11-24)
 
 Steps 1 to 3 done on `feat/e`. The environment also records the GPU, the Ollama version and
-the harness commit, and the totals count the tasks that passed every run. Step 4, the
-35-minute bench, needs Ollama running and the owner's OK for the GPU.
+the harness commit, and the totals count the tasks that passed every run. Step 4 ran on
+2026-12-15 on the new AMD Radeon VII (not the 1080 Ti): 9/12 in 39 minutes, the same tasks
+reliable as in October; the row is in HANDOVER section 1. There is no flash-attention
+comparison, since the card and backend changed with it.
 
 1. `dispatch.table` grouped by task when ids repeat: passed/runs, first-try/runs, mean
    time, mean iterations when passed.
