@@ -114,7 +114,28 @@ You watch the plan, the tasks, live logs, diffs and a live preview. Design and d
   temperature for GDDR6X (`temperature.memory` is HBM only, N/A here), so that number comes
   from HWiNFO64. Idle reading on the new card: core 37 C, 26 W. Every speed and fit number
   above was measured on the GTX 1080 Ti and needs re-measuring on this card.
-- Health check now: 229 passed, 3 skipped (`pytest -q`), `ruff check .` and
+- **Phase R (2026-12-15, branch `feat/r`): cheaper retries, stop when stuck.**
+  `swarm/pytestfeed.py` (`dedupe`: one example per distinct error, run-folder paths dropped;
+  `failed_tests`); `IterationRecord.failed_tests`; the feedback says in one line when an
+  attempt failed exactly the previous attempt's tests; `[defaults] stop_when_stuck = 2` ends
+  a run as `stuck: same diff N times`.
+  - Proof, replaying cb-38's four `gates.log` files (ChatBook run `20261101-203750-ecba`,
+    read only) at the default 6000-character budget, tokens by the 3.3 chars/token estimate:
+
+    | Attempt | Before | After | Note |
+    |---|---|---|---|
+    | 1 | 1,841 | 891 | before: the middle 3,500 chars cut, including the error at `page_profile.js:103` |
+    | 2 to 4 | 1,841 each | 731 each | after: "exactly the tests that failed in attempt N-1" |
+
+    The 13 hidden-test failures are 3 distinct errors, all caused by one line. All four
+    attempts wrote byte-identical code, so the run now ends after attempt 3: the feedback
+    the model reads over the run drops from 5,523 to 1,622 tokens and one 14B call (about
+    5 minutes on the 1080 Ti) is saved.
+- The GPU-peaks entry above was written for the RTX 3080 Ti. Since 2026-12-15 the PC has an
+  AMD Radeon VII (16 GB HBM2); `nvidia-smi` is gone, so the monitor is off. Ollama runs the
+  14B fully on it (`size_vram` = size). A partial bench: demo-001 passed 3/3 on the second
+  try in 2m40s to 3m41s, about the 1080 Ti's 2m38s.
+- Health check now: 235 passed, 3 skipped (`pytest -q`), `ruff check .` and
   `mypy --strict` clean.
 
 ### Cost lines (PLAN.md rule 5: the number the plan is judged by)

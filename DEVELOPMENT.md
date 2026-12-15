@@ -23,7 +23,8 @@ current state (setup, decisions, dead ends, open issues), read [`HANDOVER.md`](H
 | 13 | Phase B: context budget, token counts | 2026-11-11 | `35502a7` | a prompt that cannot fit is refused before the call; aider's token lines and Ollama overflows recorded |
 | 14 | Phase L: task lint | 2026-11-11 | `15eb67d` | `swarm lint`: seven checks on a task's prompt, run before every run; the cb-38 mistake is one of them |
 | 15 | Phase E: bench per task, compare | 2026-11-24 | `545bbe6` | `bench -r N` says which tasks are reliable; `swarm compare` shows what a change did, task by task |
-| 16 | Phase G: clean --failed, per-run Ollama log, bench-table | 2026-11-24 | `feat/g` | less hand work after a wave; the engine table comes from bench files |
+| 16 | Phase G: clean --failed, per-run Ollama log, bench-table | 2026-11-24 | `c05f0b1` | less hand work after a wave; the engine table comes from bench files |
+| 17 | Phase R: cheaper retries, stop when stuck | 2026-12-15 | `feat/r` | cb-38's feedback 1,841 to 731 tokens per attempt with nothing cut; a run that repeats its code stops |
 
 ### 0. The blueprint
 
@@ -256,6 +257,21 @@ doing nothing. The fixes are listed in the README under "What changed from the b
   command makes the refresh a paste once that run exists, and it was checked against the
   October rows.
 - **Tests:** `tests/test_phase_g.py`.
+
+### 17. Phase R: cheaper retries, stop when stuck (2026-12-15)
+
+- **What:** `swarm/pytestfeed.py`: `dedupe` groups failure sections by their `E ` lines with
+  quoted values and numbers blanked (a parametrised test failing on "Message" and on
+  "Unfriend" is one error), keeps the first section of each group, lists the names, drops
+  the short summary and the `.../acceptance/` path prefix; `failed_tests` reads the FAILED
+  and ERROR ids. `build_feedback(..., same_failures_as)`; `IterationRecord.failed_tests`;
+  `Settings.stop_when_stuck` with a repeat counter on top of the existing stuck flag.
+- **Why the names give way and the examples do not:** aider starts fresh every attempt, so
+  the error text must be in each prompt; the names are what repeats without adding anything.
+- **Stop rule:** the first repeat warns (as before), the second ends the run. At 2 the
+  cb-38 run would have stopped after attempt 3.
+- **Tests:** `tests/test_retries.py` with `tests/agents/repeater.py` (the same wrong edit
+  every attempt).
 
 ## Part 2: how to develop it
 
