@@ -286,6 +286,9 @@ and the oracle also stay on the host (Claude is restricted to file tools).
 **Radeon VII, 2026-12-15, three runs per task** (`swarm bench -r 3`): `local-14b-arch` passed
 9/12. Pagination 3/3 (always on a retry), slugify 3/3 and discounts 3/3 (first try),
 durations 0/3, in 39 minutes: the same picture as the single runs below, now repeated.
+`local-30b-arch` (qwen3-coder:30b, almost all on the card) passed 11/12 in 35 minutes:
+durations 2/3, the first local brain to solve it in a repeated bench, and discounts 3/3 but
+only on a retry.
 
 **Local brains (2026-10-21).** "Architect" = Aider's `--architect` mode: the same model plans the
 change in prose, then a second pass edits.

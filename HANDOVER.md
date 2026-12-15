@@ -429,12 +429,22 @@ each** (`swarm bench -r 3`, PLAN.md phase E; default f16 KV cache, no flash atte
 | Engine | Pagination | Slugify | Durations | Discounts | Pass | Always | Time |
 |---|---|---|---|---|---|---|---|
 | `local-14b-arch` | 3/3 (0 first try, mean 2.3 attempts) | 3/3 (3 first try) | 0/3 | 3/3 (3 first try) | **9/12** | 3/4 | 39m09s |
+| `local-30b-arch` (qwen3-coder:30b, MoE, 16k context; 15.1 of 15.3 GB on the GPU) | 3/3 (1 first try) | 3/3 (3 first try) | **2/3** (on attempt 3 and 4) | 3/3 (0 first try, mean 2.3 attempts) | **11/12** | 3/4 | 34m30s |
 
 The three runs agree with the single October run task by task: pagination always needs a
 retry, slugify and discounts pass first time, durations never passes (one of its runs ended
 as `stuck: same diff 3 times`, phase R). Per task it is about 10% slower than October (for
 example 72 s against 64 s for slugify), with flash attention and the q8_0 cache off.
 `swarm compare` and `swarm bench-table` on the two bench files produced these numbers.
+
+The 30B (downloaded 2026-12-15, 18.6 GB; it fits this card almost whole, which the 11 GB
+1080 Ti and 16 GB of RAM could not) is the first local brain to solve durations in a
+repeated bench, 2 of 3 runs; its third run ended `stuck: same diff 3 times`. It is faster on
+pagination (2m00s against 3m38s) and slugify (58 s against 72 s) and slower on discounts
+(3m41s against 2m02s, always on a retry where the 14B passed first time). Overall 11/12
+against 9/12 in less time, so it is the stronger default on this PC; the defaults in
+`swarm.toml` (`aider-local`, `studio-14b`, the target default engine) still name the 14B
+until the owner decides.
 
 ---
 
