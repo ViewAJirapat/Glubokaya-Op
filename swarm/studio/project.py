@@ -77,10 +77,10 @@ class Planner(Protocol):
 class StudioSettings:
     """[studio] in swarm.toml."""
 
-    engine: str = "studio-14b"  # the worker
-    chief_model: str = "qwen2.5-coder:14b"  # the planner; the same model never swaps the GPU
+    engine: str = "studio-30b"  # the worker
+    chief_model: str = "qwen3-coder:30b"  # the planner; the same model never swaps the GPU
     ollama: str = "http://127.0.0.1:11434"
-    num_ctx: int = 8192  # equal to the worker's num_ctx, or Ollama reloads the model
+    num_ctx: int = 16384  # equal to the worker's num_ctx, or Ollama reloads the model
     num_predict: int = 3072
     projects_dir: str = "work/studio"
     feedback_chars: int = 3000  # failure output per retry; 8k-context models need it small

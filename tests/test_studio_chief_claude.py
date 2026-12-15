@@ -162,7 +162,7 @@ def test_chiefs_from_the_real_config_and_make_planner(cli: FakeCli) -> None:
     settings = StudioSettings.load(ROOT / "swarm.toml")
     assert settings.chief == "local"
     local = make_planner(settings, chiefs)
-    assert local.label == "qwen2.5-coder:14b (Ollama)"
+    assert local.label == "qwen3-coder:30b (Ollama)"
     claude = make_planner(settings, chiefs, "claude")
     assert claude.label == "default model (Claude CLI)"
     with pytest.raises(config_mod.ConfigError, match="unknown chief 'gpt'"):

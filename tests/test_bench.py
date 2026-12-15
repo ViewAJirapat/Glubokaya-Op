@@ -191,3 +191,13 @@ def test_compare_on_the_command_line(tmp_path: Path, capsys: pytest.CaptureFixtu
     (tmp_path / "bad.json").write_text("{}", encoding="utf-8")
     assert cli.main(["compare", str(a), str(tmp_path / "bad.json")]) == 2
     assert "not a bench file" in capsys.readouterr().err
+
+
+def test_times_round_before_splitting_minutes() -> None:
+    assert [dispatch._fmt_seconds(s) for s in (119.6, 89.4, 89.6, 64)] == [
+        "2m00s",
+        "89s",
+        "1m30s",
+        "64s",
+    ]
+    assert bench._secs(119.6) == "2m00s" and bench._secs(None) == "-"

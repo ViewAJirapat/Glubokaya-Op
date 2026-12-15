@@ -43,7 +43,8 @@ def run_many(
 
 
 def _fmt_seconds(sec: float) -> str:
-    return f"{sec:.0f}s" if sec < 90 else f"{sec // 60:.0f}m{sec % 60:02.0f}s"
+    whole = round(sec)  # round first: 119.6 s is 2m00s, not 1m60s
+    return f"{whole}s" if whole < 90 else f"{whole // 60}m{whole % 60:02d}s"
 
 
 def table(summaries: list[RunSummary]) -> str:

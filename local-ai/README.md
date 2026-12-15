@@ -9,7 +9,7 @@ usage limits. A local model is much weaker than Claude, though, so give it small
 In any git repository:
 
 ```
-aider-local                          # chat with the default brain (14b, architect mode)
+aider-local                          # chat with the default brain (30b, architect mode)
 aider-local src\app.py               # start with a file already in the chat
 aider-local --normal                 # skip the planning pass: faster, less careful
 aider-local --brain 7b               # pick a different brain for this session
@@ -50,7 +50,10 @@ Aider commits each change it makes, so `/undo` or `git revert` is always availab
 - **`30b`** (qwen3-coder:30b, 18 GB, added on the RTX 4080 Laptop with 12 GB of VRAM): a
   mixture-of-experts model, about half on the CPU there, ~20-35 tokens/s, 16k context. One
   architect-mode benchmark run: 3/4, the first local brain to solve the durations task, but it
-  missed discounts. That ties the `14b` (3/4 on the same PC), so it isn't the default yet.
+  missed discounts. That ties the `14b` (3/4 on the same PC).
+  On the Radeon VII (16 GB, ~99% on the GPU) a repeated bench (3 runs per task) gave 11/12
+  against the `14b`'s 9/12, in less time, so it is the default since 2026-12-15. On a card
+  with 11-12 GB use `--brain 14b` or set `$DefaultBrain = '14b'`.
 
 The benchmark is 4 small Python tasks, one run each (details in the main `README.md` → Results).
 The default is set by `$DefaultBrain` and `$DefaultArchitect` near the top of `aider-local.ps1`,

@@ -3,7 +3,7 @@
 
 [defaults]
 target = "demo"
-engine = "local-7b"
+engine = "local-30b-arch"   # 11/12 in the Radeon VII bench (14B: 9/12), 2026-12-15
 max_iterations = 4
 agent_timeout = 900          # seconds per agent call (7B on a 1080 Ti: usually 30-120 s)
 verify_timeout = 300         # seconds per verification command
@@ -21,10 +21,10 @@ stop_when_stuck = 2          # end a run when its diff repeats this many times i
 # this harness. Projects (app repo, tasks, runs) live in projects_dir. Values shown are the
 # defaults.
 [studio]
-engine = "studio-14b"              # the worker (local-14b-arch without the repo map)
-chief_model = "qwen2.5-coder:14b"  # the planner; the worker's model, so the GPU never swaps
+engine = "studio-30b"              # the worker (local-30b-arch without the repo map)
+chief_model = "qwen3-coder:30b"    # the planner; the worker's model, so the GPU never swaps
 ollama = "http://127.0.0.1:11434"
-num_ctx = 8192                     # equal to the worker's num_ctx, or Ollama reloads the model
+num_ctx = 16384                    # equal to the worker's num_ctx, or Ollama reloads the model
 num_predict = 3072                 # cap per chief reply
 projects_dir = "work/studio"
 feedback_chars = 3000              # failure output per retry; small for an 8k context
@@ -247,8 +247,9 @@ env = { OLLAMA_API_BASE = "http://127.0.0.1:11434" }
 model_settings = "config/aider.model.settings.yml"
 extra_args = ["--map-tokens", "1024", "--architect"]
 
-# Qwen3-Coder 30B (MoE, 3B active), the successor of qwen2.5-coder. ~18 GB, so on a
-# 12 GB GPU about half of it runs on the CPU.
+# Qwen3-Coder 30B (MoE, 3B active), the successor of qwen2.5-coder. ~18 GB: on a 12 GB GPU
+# about half of it runs on the CPU; on the Radeon VII (16 GB) ~99% is on the GPU at 16k.
+# The default since 2026-12-15 (bench: 11/12 against the 14B's 9/12).
 [engines.local-30b]
 kind = "aider"
 model = "ollama_chat/qwen3-coder:30b"
@@ -264,6 +265,17 @@ context_window = 16384         # num_ctx in config/aider.model.settings.yml; the
 env = { OLLAMA_API_BASE = "http://127.0.0.1:11434" }
 model_settings = "config/aider.model.settings.yml"
 extra_args = ["--map-tokens", "1024", "--architect"]
+
+# Swarm Studio's worker since 2026-12-15: local-30b-arch without the repo map, like
+# studio-14b (which built ChatBook and stays available: [studio] engine = "studio-14b",
+# chief_model = "qwen2.5-coder:14b", num_ctx = 8192).
+[engines.studio-30b]
+kind = "aider"
+model = "ollama_chat/qwen3-coder:30b"
+context_window = 16384         # num_ctx in config/aider.model.settings.yml; the runner refuses a prompt that cannot fit
+env = { OLLAMA_API_BASE = "http://127.0.0.1:11434" }
+model_settings = "config/aider.model.settings.yml"
+extra_args = ["--map-tokens", "0", "--architect"]
 
 # Cloud: Claude Code headless, restricted to file tools inside the worktree.
 [engines.claude-sonnet]
